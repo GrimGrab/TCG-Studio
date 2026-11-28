@@ -21,6 +21,7 @@ import {share} from '../models';
 import {customers} from '../models';
 import {installer} from '../models';
 import {cardshader} from '../models';
+import {packsim} from '../models';
 
 export function Accessories():Promise<main.AccessoryView>;
 
@@ -361,6 +362,8 @@ export function ShopSignFonts():Promise<Array<main.ShopSignFont>>;
 export function ShrinkPreview(arg1:string):Promise<library.ShrinkPreview>;
 
 export function ShrinkSets(arg1:Array<string>):Promise<main.StorageResult>;
+
+export function SimulatePack(arg1:setfmt.Set,arg2:string,arg3:number,arg4:number):Promise<packsim.Result>;
 
 export function SmartArtSources(arg1:string,arg2:string,arg3:main.SmartChoice):Promise<main.SmartArtSources>;
 

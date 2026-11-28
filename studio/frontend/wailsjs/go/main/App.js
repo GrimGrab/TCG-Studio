@@ -682,6 +682,10 @@ export function ShrinkSets(arg1) {
   return window['go']['main']['App']['ShrinkSets'](arg1);
 }
 
+export function SimulatePack(arg1, arg2, arg3, arg4) {
+  return window['go']['main']['App']['SimulatePack'](arg1, arg2, arg3, arg4);
+}
+
 export function SmartArtSources(arg1, arg2, arg3) {
   return window['go']['main']['App']['SmartArtSources'](arg1, arg2, arg3);
 }

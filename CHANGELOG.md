@@ -3,6 +3,14 @@
 What changed in each TCG Studio release (the mod and TCG Studio share one version). Downloads, licenses and checksums are on the
 [releases page](https://github.com/GrimGrab/TCG-Studio/releases).
 
+## v2.6.0 - 2026-11-28
+
+Pack simulator: see what your packs really give before you play.
+
+- New: Packs → Simulate opens 1,000, 10,000 or 100,000 packs exactly the way the game rolls them, using what you see in the editor (saved or not). It shows what a pack and a box of 8 are worth next to their cost and shop price, a chart of pack values, rarities and versions per pack, what each slot gave, the 10 most valuable cards with their odds, and the odds of every card.
+
+After updating: open Game & mod and click Install / Repair to update the mod in the game.
+
 ## v2.5.0 - 2026-11-25
 
 Custom borders: ornate frames now sit over the whole card, and you can choose where the card picture goes.

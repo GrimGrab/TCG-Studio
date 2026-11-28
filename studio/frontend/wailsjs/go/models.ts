@@ -3857,6 +3857,249 @@ export namespace origin {
 
 }
 
+export namespace packsim {
+	
+	export class Bin {
+	    from: number;
+	    to: number;
+	    packs: number;
+	
+	    static createFrom(source: any = {}) {
+	        return new Bin(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.from = source["from"];
+	        this.to = source["to"];
+	        this.packs = source["packs"];
+	    }
+	}
+	export class Spread {
+	    mean: number;
+	    p10: number;
+	    p50: number;
+	    p90: number;
+	    max: number;
+	
+	    static createFrom(source: any = {}) {
+	        return new Spread(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.mean = source["mean"];
+	        this.p10 = source["p10"];
+	        this.p50 = source["p50"];
+	        this.p90 = source["p90"];
+	        this.max = source["max"];
+	    }
+	}
+	export class Box {
+	    cost: number;
+	    marketLow: number;
+	    marketHigh: number;
+	    value: Spread;
+	    boxes: number;
+	    beatCost: number;
+	
+	    static createFrom(source: any = {}) {
+	        return new Box(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.cost = source["cost"];
+	        this.marketLow = source["marketLow"];
+	        this.marketHigh = source["marketHigh"];
+	        this.value = this.convertValues(source["value"], Spread);
+	        this.boxes = source["boxes"];
+	        this.beatCost = source["beatCost"];
+	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
+	}
+	export class CardRow {
+	    cardId: string;
+	    name: string;
+	    rarity: string;
+	    pulled: number;
+	    oneIn: number;
+	
+	    static createFrom(source: any = {}) {
+	        return new CardRow(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.cardId = source["cardId"];
+	        this.name = source["name"];
+	        this.rarity = source["rarity"];
+	        this.pulled = source["pulled"];
+	        this.oneIn = source["oneIn"];
+	    }
+	}
+	export class ChaseRow {
+	    cardId: string;
+	    name: string;
+	    rarity: string;
+	    version: string;
+	    price: number;
+	    pulled: number;
+	    oneIn: number;
+	
+	    static createFrom(source: any = {}) {
+	        return new ChaseRow(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.cardId = source["cardId"];
+	        this.name = source["name"];
+	        this.rarity = source["rarity"];
+	        this.version = source["version"];
+	        this.price = source["price"];
+	        this.pulled = source["pulled"];
+	        this.oneIn = source["oneIn"];
+	    }
+	}
+	export class RarityRow {
+	    id: string;
+	    name: string;
+	    cards: number;
+	    perPack: number;
+	    inPacks: number;
+	
+	    static createFrom(source: any = {}) {
+	        return new RarityRow(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.id = source["id"];
+	        this.name = source["name"];
+	        this.cards = source["cards"];
+	        this.perPack = source["perPack"];
+	        this.inPacks = source["inPacks"];
+	    }
+	}
+	export class VersionRow {
+	    key: string;
+	    name: string;
+	    perPack: number;
+	    share: number;
+	
+	    static createFrom(source: any = {}) {
+	        return new VersionRow(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.key = source["key"];
+	        this.name = source["name"];
+	        this.perPack = source["perPack"];
+	        this.share = source["share"];
+	    }
+	}
+	export class SlotRow {
+	    from: number;
+	    to: number;
+	    shares: Record<string, number>;
+	
+	    static createFrom(source: any = {}) {
+	        return new SlotRow(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.from = source["from"];
+	        this.to = source["to"];
+	        this.shares = source["shares"];
+	    }
+	}
+	export class Result {
+	    packs: number;
+	    cardsPerPack: number;
+	    seed: number;
+	    warnings: string[];
+	    value: Spread;
+	    packCost: number;
+	    marketLow: number;
+	    marketHigh: number;
+	    beatCost: number;
+	    beatMarket: number;
+	    histogram: Bin[];
+	    box?: Box;
+	    rarities: RarityRow[];
+	    slots: SlotRow[];
+	    versions: VersionRow[];
+	    chase: ChaseRow[];
+	    cards: CardRow[];
+	
+	    static createFrom(source: any = {}) {
+	        return new Result(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.packs = source["packs"];
+	        this.cardsPerPack = source["cardsPerPack"];
+	        this.seed = source["seed"];
+	        this.warnings = source["warnings"];
+	        this.value = this.convertValues(source["value"], Spread);
+	        this.packCost = source["packCost"];
+	        this.marketLow = source["marketLow"];
+	        this.marketHigh = source["marketHigh"];
+	        this.beatCost = source["beatCost"];
+	        this.beatMarket = source["beatMarket"];
+	        this.histogram = this.convertValues(source["histogram"], Bin);
+	        this.box = this.convertValues(source["box"], Box);
+	        this.rarities = this.convertValues(source["rarities"], RarityRow);
+	        this.slots = this.convertValues(source["slots"], SlotRow);
+	        this.versions = this.convertValues(source["versions"], VersionRow);
+	        this.chase = this.convertValues(source["chase"], ChaseRow);
+	        this.cards = this.convertValues(source["cards"], CardRow);
+	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
+	}
+	
+	
+
+}
+
 export namespace project {
 	
 	export class CardMeta {

@@ -1,5 +1,5 @@
 <script lang="ts" module>
-  type PackPart = 'contents' | 'odds' | 'shop' | 'art';
+  type PackPart = 'contents' | 'odds' | 'shop' | 'art' | 'simulate';
   // The open part stays the same while going from pack to pack.
   let rememberedPart: PackPart = 'contents';
 </script>
@@ -14,6 +14,7 @@
   import PictureSlot from '../PictureSlot.svelte';
   import PackArtEditor from './PackArtEditor.svelte';
   import PackContents from './PackContents.svelte';
+  import PackSimulator from './PackSimulator.svelte';
 
   let { project, notify, imgBust, hooks, rebaseArt, goto, nav, takeNav }: {
     project: any; notify: (t: string, k?: string) => void; imgBust: number;
@@ -161,6 +162,7 @@
         <button class:on={part === 'odds'} onclick={() => showPart('odds')} title="Foil and border chances">Foil &amp; borders</button>
         <button class:on={part === 'shop'} onclick={() => showPart('shop')} title="Starter, box, cost, licenses and market price">Shop</button>
         <button class:on={part === 'art'} onclick={() => showPart('art')} title="Pack and box pictures">Art</button>
+        <button class:on={part === 'simulate'} onclick={() => showPart('simulate')} title="Open many packs like the game does: rarities, versions, chase odds and value against the price">Simulate</button>
       </nav>
 
       {#if part === 'contents'}
@@ -192,6 +194,10 @@
           {#if pack.cards.length}<button class="small" onclick={() => (pack.cards = [])}>Use the whole set</button>{/if}
         </div>
       </section>
+      {/if}
+
+      {#if part === 'simulate'}
+        <PackSimulator {project} {pack} />
       {/if}
 
       {#if part === 'odds'}

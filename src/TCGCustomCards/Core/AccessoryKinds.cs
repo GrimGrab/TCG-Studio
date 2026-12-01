@@ -25,11 +25,14 @@ namespace TCGCustomCards.Core
             // Tabletop Geek shop: every board game and card supply has its own model.
             if (n.StartsWith("Boardgame_", StringComparison.Ordinal)) return AccessoryKind.BoardGame;
             if (n.StartsWith("UP_", StringComparison.Ordinal)) return AccessoryKind.CardSupply;
+            // Cleanser sprays: the can is one model; custom ones paint it or bring their own (Hooks/Cleansers makes them spray).
+            if (t == EItemType.Deodorant) return AccessoryKind.Cleanser;
             return null;
         }
 
         /// <summary>Kinds that may bring their own model (<see cref="AccessoryDef.Mesh"/>).</summary>
-        public static bool TakesMesh(AccessoryKind k) => k == AccessoryKind.Figurine || k == AccessoryKind.BoardGame || k == AccessoryKind.CardSupply;
+        public static bool TakesMesh(AccessoryKind k) =>
+            k == AccessoryKind.Figurine || k == AccessoryKind.BoardGame || k == AccessoryKind.CardSupply || k == AccessoryKind.Cleanser;
 
         /// <summary>Base model used when an accessory doesn't name one.</summary>
         public static string DefaultBase(AccessoryKind k)
@@ -45,6 +48,7 @@ namespace TCGCustomCards.Core
                 case AccessoryKind.Figurine: return "Toy_PiggyA";
                 case AccessoryKind.BoardGame: return "Boardgame_Speedrobo_SystemGate1";
                 case AccessoryKind.CardSupply: return "UP_PennySleeves";
+                case AccessoryKind.Cleanser: return "Deodorant";
                 default: return "BinderBook";
             }
         }

@@ -260,7 +260,7 @@
   });
 
   let t = $derived(tplItem(acc));
-  let hasBig = $derived(acc?.kind === 'Deckbox');
+  let hasBig = $derived(!!kindInfo(acc?.kind)?.smallBox);
   /** Shown with the own-model editor: figurines always, board games / card supplies when chosen. */
   const ownModel = (a: any) => a?.kind === 'Figurine' || (!!kindInfo(a?.kind)?.ownModel && useOwn);
   /** Vanilla item's display name from the game templates ("System Gate 1"), else its type. */
@@ -428,6 +428,21 @@
             {/if}
           </div>
         </section>
+
+        {#if acc.kind === 'Cleanser'}
+          <section class="block">
+            <div class="bhead"><h2>Spray</h2>
+              <span class="muted small">Times the vanilla can. Empty = like the vanilla can.</span></div>
+            <div class="grid4">
+              <label class="field" title="How much smell one puff takes away. Vanilla: 1 by hand, 5 in an auto cleanser; a smelly customer has 10. Fractions round up or down at random per puff (1.5 = 1 or 2).">Strength ×
+                <input type="number" step="0.25" min="0" max="10" placeholder="1" value={acc.spray?.strength ?? ''}
+                  oninput={(e) => { acc.spray = { ...acc.spray, strength: opt(e.currentTarget.value) }; }} /></label>
+              <label class="field" title="How long a can lasts. Vanilla: about 125 puffs by hand, 20 sprays in an auto cleanser.">Can lasts ×
+                <input type="number" step="0.25" min="0" max="10" placeholder="1" value={acc.spray?.duration ?? ''}
+                  oninput={(e) => { acc.spray = { ...acc.spray, duration: opt(e.currentTarget.value) }; }} /></label>
+            </div>
+          </section>
+        {/if}
       </div>
     {:else if view}
       <div class="emptypane">

@@ -19,7 +19,7 @@ const AccessorySchemaVersion = 1
 // rows — every item of a kind shares one model, they differ in art and prices) and the mod's [Content] toggle that hides the
 // vanilla ones. Mirrors Core/AccessoryKinds.cs (base names) in the mod.
 type AccessoryKind struct {
-	Kind    string   `json:"kind"`    // Deckbox | Playmat | Sleeve | Dice | Comic | Binder | BattleDeck | Figurine | BoardGame | CardSupply (JSON value in accessories.json)
+	Kind    string   `json:"kind"`    // Deckbox | Playmat | Sleeve | Dice | Comic | Binder | BattleDeck | Figurine | BoardGame | CardSupply | Cleanser (JSON value in accessories.json)
 	Title   string   `json:"title"`   // "Deck boxes"
 	One     string   `json:"one"`     // "deck box"
 	Toggle  string   `json:"toggle"`  // mod config key in [Content]
@@ -30,6 +30,8 @@ type AccessoryKind struct {
 	OwnModel bool `json:"ownModel"`
 	// PerBase: every base has its own model and layout (uvmap.ModelForBase), so changing the base changes the editor.
 	PerBase bool `json:"perBase"`
+	// SmallBox: sold in a small and a big delivery box (two restock rows, two licenses); otherwise only a big one.
+	SmallBox bool `json:"smallBox"`
 }
 
 // AccessoryShops: where an accessory can be sold instead of its base item's lists (Accessory.Shop; mirrors AccessoryShop in the mod).
@@ -37,7 +39,7 @@ var AccessoryShops = map[string]string{"items": "Restock: sets", "accessories": 
 	"tabletop": "Tabletop Geek"}
 
 var AccessoryKinds = []AccessoryKind{
-	{Kind: "Deckbox", Title: "Deck boxes", One: "deck box", Toggle: "ShowVanillaDeckBoxes",
+	{Kind: "Deckbox", Title: "Deck boxes", One: "deck box", Toggle: "ShowVanillaDeckBoxes", SmallBox: true,
 		Bases: []string{"DeckBox1", "DeckBox2", "DeckBox3", "DeckBox4"}},
 	{Kind: "Playmat", Title: "Playmats", One: "playmat", Toggle: "ShowVanillaPlaymats",
 		Bases: []string{"Playmat1", "Playmat2", "Playmat2b", "Playmat3", "Playmat4", "Playmat5", "Playmat6", "Playmat7",
@@ -70,6 +72,10 @@ var AccessoryKinds = []AccessoryKind{
 	{Kind: "CardSupply", Title: "Card supplies", One: "card supply", Toggle: "ShowVanillaCardSupplies", OwnModel: true, PerBase: true,
 		Bases: []string{"UP_PennySleeves", "UP_TowerDeckbox", "UP_MagneticHolder", "UP_Toploader", "UP_CardPreserver",
 			"UP_Playmat1", "UP_PlatinumSeriesPocketPages", "UP_SemiRigidCardHolder", "UP_Album"}},
+	// Cleanser sprays (the Deodorant item): paint the can or bring your own model; Spray sets how strong it is and how long a
+	// can lasts. Sold on the accessories tab in a small and a big delivery box.
+	{Kind: "Cleanser", Title: "Cleanser sprays", One: "cleanser spray", Toggle: "ShowVanillaCleansers", OwnModel: true, SmallBox: true,
+		Bases: []string{"Deodorant"}},
 }
 
 func KindInfo(kind string) (AccessoryKind, bool) {
@@ -116,6 +122,14 @@ type Accessory struct {
 	MarketMin *float64         `json:"marketMin,omitempty"`
 	MarketMax *float64         `json:"marketMax,omitempty"`
 	License   AccessoryLicense `json:"license"`
+	// Spray: cleanser sprays only; nil = works like the vanilla can.
+	Spray *AccessorySpray `json:"spray,omitempty"`
+}
+
+// AccessorySpray: how a cleanser spray works, as multiples of the vanilla can (mirrors SprayDef in the mod). 0 = 1.
+type AccessorySpray struct {
+	Strength float64 `json:"strength,omitempty"` // smell one puff removes (vanilla: 1 by hand, 5 in an auto cleanser; a smelly customer has 10)
+	Duration float64 `json:"duration,omitempty"` // how long a can lasts (vanilla: ~125 puffs by hand, 20 auto cleanser sprays)
 }
 
 type AccessoryLicense struct {
@@ -125,8 +139,11 @@ type AccessoryLicense struct {
 	BigPrice *float64 `json:"bigPrice,omitempty"`
 }
 
-// HasSmallRow reports whether the base model sells in a small and a big delivery box (deck boxes) or only a big one (all others).
-func (a Accessory) HasSmallRow() bool { return a.Kind == "Deckbox" }
+// HasSmallRow reports whether the base model sells in a small and a big delivery box (deck boxes, cleansers) or only a big one (all others).
+func (a Accessory) HasSmallRow() bool {
+	k, _ := KindInfo(a.Kind)
+	return k.SmallBox
+}
 
 // DefaultBase is the model used when Base is empty (same default as the mod).
 func (a Accessory) DefaultBase() string {
@@ -146,7 +163,12 @@ func NewAccessory(kind, id, name, base string) Accessory {
 		"Dice": {Level: 3, Price: 50}, "Comic": {Level: 13, Price: 900}, "Binder": {Level: 11, Price: 1000},
 		"BattleDeck": {Level: 9, Price: 1000}, "Figurine": {Level: 6, Price: 500},
 		"BoardGame": {Level: 5, Price: 200}, "CardSupply": {Level: 10, Price: 800},
+		"Cleanser": {Level: 2, Price: 150},
 	}[kind]
+	if kind == "Cleanser" { // vanilla's big box: level 9, 300
+		big, bigPrice := 9, 300.0
+		lic.BigLevel, lic.BigPrice = &big, &bigPrice
+	}
 	return Accessory{ID: id, Kind: kind, Name: name, Base: base, License: lic}
 }
 
@@ -218,13 +240,27 @@ func (l *AccessoryLibrary) Validate(resolve func(rel string) string) (errs, warn
 		k, _ := KindInfo(a.Kind)
 		if a.Mesh != "" {
 			if !k.Model && !k.OwnModel {
-				warns = append(warns, where+": 'mesh' is only used by figurines, board games and card supplies (ignored)")
+				warns = append(warns, where+": 'mesh' is only used by figurines, board games, card supplies and cleanser sprays (ignored)")
 			} else if _, err := os.Stat(resolve(a.Mesh)); err != nil {
 				warns = append(warns, fmt.Sprintf("%s: model not found %q (base item's model used)", where, a.Mesh))
 			}
 		} else if k.Model {
 			warns = append(warns, where+": no model imported yet (the base toy's model is used)")
 		}
+		if a.Spray != nil {
+			if a.Kind != "Cleanser" {
+				warns = append(warns, where+": 'spray' is only used by cleanser sprays (ignored)")
+			}
+			for _, v := range []float64{a.Spray.Strength, a.Spray.Duration} {
+				if v < 0 || v > MaxSprayFactor {
+					errs = append(errs, fmt.Sprintf("%s: spray strength and duration must be between 0 and %g", where, MaxSprayFactor))
+					break
+				}
+			}
+		}
 	}
 	return
 }
+
+// MaxSprayFactor: the largest strength / duration multiple (mirrors SprayDef.Max in the mod).
+const MaxSprayFactor = 10.0

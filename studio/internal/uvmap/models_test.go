@@ -47,7 +47,7 @@ func tabletopBases() []string {
 
 func TestPreviewMeshesExported(t *testing.T) {
 	dir := templatesDir(t)
-	for _, kind := range append([]string{"Deckbox", "Playmat", "Sleeve", "Dice", "Comic", "Binder", "BattleDeck"}, tabletopBases()...) {
+	for _, kind := range append([]string{"Deckbox", "Playmat", "Sleeve", "Dice", "Comic", "Binder", "BattleDeck", "Cleanser"}, tabletopBases()...) {
 		m, ok := ModelFor(kind)
 		if !ok {
 			m, ok = tabletop[kind]

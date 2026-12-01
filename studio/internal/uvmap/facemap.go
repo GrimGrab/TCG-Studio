@@ -63,6 +63,7 @@ var faceMaps = sync.OnceValue(func() map[string]Model {
 		"bag":                             faceMapLookBag(),
 		"streetBillboard":                 faceMapLookStreetBillboard(),
 		"Deckbox":                         faceMapDeckbox(),
+		"Cleanser":                        faceMapCleanser(),
 	}
 })
 

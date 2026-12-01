@@ -654,8 +654,9 @@ namespace TCGCustomCards.Core
     }
 
     /// <summary>Deck boxes, playmats, card sleeves, dice boxes, comics (Manga items), collection books (binders), battle decks (PreconDeck items), figurines (Toy items),
-    /// board games (Boardgame_* items) and card supplies (UP_* items) — the last two sold in the Tabletop Geek phone shop.</summary>
-    public enum AccessoryKind { Deckbox, Playmat, Sleeve, Dice, Comic, Binder, BattleDeck, Figurine, BoardGame, CardSupply }
+    /// board games (Boardgame_* items) and card supplies (UP_* items) — those two sold in the Tabletop Geek phone shop — and cleanser
+    /// sprays (the Deodorant item; how they spray: <see cref="SprayDef"/>, Hooks/Cleansers).</summary>
+    public enum AccessoryKind { Deckbox, Playmat, Sleeve, Dice, Comic, Binder, BattleDeck, Figurine, BoardGame, CardSupply, Cleanser }
 
     /// <summary>Shop list an accessory is sold from instead of its base item's (EPL mods put a board-game model in the figurine tab).</summary>
     public enum AccessoryShop { Base, Items, Accessories, Figurines, Tabletop }
@@ -687,9 +688,25 @@ namespace TCGCustomCards.Core
         [JsonProperty("marketMin")] public float? MarketMin;
         [JsonProperty("marketMax")] public float? MarketMax;
         [JsonProperty("license")] public AccessoryLicenseDef License = new AccessoryLicenseDef();
+        /// <summary>Cleanser sprays only: how it sprays. Null = like the vanilla can.</summary>
+        [JsonProperty("spray")] public SprayDef Spray;
 
         [JsonIgnore] public EItemType BaseItem = EItemType.None;
         [JsonIgnore] public string FolderPath;
+    }
+
+    /// <summary>How a cleanser spray works, as multiples of the vanilla can; 0 or missing = 1 (mirrors setfmt.AccessorySpray in TCG Studio).</summary>
+    public class SprayDef
+    {
+        /// <summary>Largest multiple accepted (setfmt.MaxSprayFactor).</summary>
+        public const float Max = 10f;
+        /// <summary>Smell one puff removes (vanilla: 1 by hand, 5 in an auto cleanser; a smelly customer has 10).</summary>
+        [JsonProperty("strength")] public float Strength;
+        /// <summary>How long a can lasts (vanilla: about 125 puffs by hand, 20 auto cleanser sprays).</summary>
+        [JsonProperty("duration")] public float Duration;
+
+        public float StrengthOr1 => Strength > 0f ? Strength : 1f;
+        public float DurationOr1 => Duration > 0f ? Duration : 1f;
     }
 
     /// <summary>

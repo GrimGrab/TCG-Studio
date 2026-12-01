@@ -19,6 +19,7 @@
     BattleDeck: 'Vanilla: levels 9–22 at 1 000 (elements), 33–50 at 5 000 (Destiny).',
     BoardGame: 'Vanilla (Tabletop Geek): levels 5–24, licenses 200–1 500.',
     CardSupply: 'Vanilla (Tabletop Geek): levels 10–49, licenses 800–8 000.',
+    Cleanser: 'Vanilla: one can, level 2 for 150 (big delivery box level 9 for 300). Each also gets a big delivery box 3 levels later at twice the price.',
   };
 
   let list = $state<any[]>([]);
@@ -110,7 +111,7 @@
               <span class="num">{i + 1}</span>
               <span class="ico">{#if a.icon}<img src={accFile(a.icon)} alt="" loading="lazy" />{/if}</span>
               <span class="name">{a.name}</span>
-              <span class="muted small">{lic(a.license, a.kind === 'Deckbox')}</span>
+              <span class="muted small">{lic(a.license, !!KINDS.find((k) => k.kind === a.kind)?.smallBox)}</span>
               <span class="small">{#if r}<b>{lic(r.after, r.hasBig)}</b>{/if}</span>
               <span class="arrows">
                 <button class="small" onclick={() => move(a.id, kind.kind, -1)} disabled={busy || i === 0} aria-label="Earlier">↑</button>

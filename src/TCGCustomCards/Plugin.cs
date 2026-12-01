@@ -147,10 +147,13 @@ namespace TCGCustomCards
                 (AccessoryKind.Figurine, "ShowVanillaFigurines", "figurines", "restock list, customer demand"),
                 (AccessoryKind.BoardGame, "ShowVanillaBoardGames", "board games", "Tabletop Geek shop, customer demand"),
                 (AccessoryKind.CardSupply, "ShowVanillaCardSupplies", "card supplies", "Tabletop Geek shop: toploaders, holders, pocket pages, albums, tower deck boxes, playmat tubes; customer demand"),
+                (AccessoryKind.Cleanser, "ShowVanillaCleansers", "cleanser sprays", "restock list, customer demand"),
             })
             {
+                // Cleansers are the only way to clean a smelly customer: the vanilla can stays until you have one of your own.
+                string none = kind == AccessoryKind.Cleanser ? "the vanilla can stays while you have none of your own" : "none if you have none";
                 var entry = Config.Bind("Content", key, true,
-                    $"Sell and use the vanilla {what} ({where}). Off = only your custom {what} from TCG Studio (none if you have none). " +
+                    $"Sell and use the vanilla {what} ({where}). Off = only your custom {what} from TCG Studio ({none}). " +
                     "Items you already own stay.");
                 entry.SettingChanged += (_, __) => VanillaFilter.Apply();
                 ShowVanillaAccessory[kind] = entry;
@@ -505,6 +508,7 @@ namespace TCGCustomCards
             Runtime.Employees.Roster.Init(AccessoryLoader.LoadEmployees(StudioPaths.Setup));
             Runtime.Customers.Cast.Init(StudioPaths.Setup);
             Runtime.Employees.EmployeeLife.Init();
+            Runtime.CustomCleansers.Init();
             Runtime.Clothes.Wardrobe.Init(StudioPaths.Setup);
 
             _harmony = new Harmony(Guid);

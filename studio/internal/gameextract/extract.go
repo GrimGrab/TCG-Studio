@@ -18,7 +18,7 @@ import (
 )
 
 // Version changes whenever the output changes (forces a new extraction).
-const Version = 38
+const Version = 39
 
 // Info is written as studio.json next to the extracted templates.
 type Info struct {

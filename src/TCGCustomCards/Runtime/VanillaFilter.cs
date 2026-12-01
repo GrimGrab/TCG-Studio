@@ -8,7 +8,7 @@ namespace TCGCustomCards.Runtime
     /// Custom-only mode. Hiding filters what the game offers; it never deletes anything, and turning it back on restores vanilla.
     ///  • Packs hidden: vanilla card packs/boxes leave the restock lists, customer demand, worker/auto-opener pack list and play-table prizes.
     ///  • Accessories hidden (per kind: deck boxes, playmats, sleeves, dice, comics, collection books, battle decks, figurines, board games,
-    ///    card supplies): the vanilla items of that kind
+    ///    card supplies, cleanser sprays — those only while a custom one exists): the vanilla items of that kind
     ///    leave the restock lists, the deck picker, play tables and customer demand.
     ///  • Cards hidden: vanilla sets leave the binder and set pickers, screens default to a custom set, trade customers bring custom cards.
     ///  • Furniture hidden: vanilla pieces leave the furniture shop (applied when the shop opens); essential ones stay without a custom one.
@@ -21,9 +21,13 @@ namespace TCGCustomCards.Runtime
     {
         public static bool HideCards => !Plugin.ShowVanillaCards.Value;
         public static bool HidePacks => !Plugin.ShowVanillaPacks.Value;
-        /// <summary>Vanilla accessories are hidden per kind ([Content] ShowVanilla&lt;Kind&gt; off). The game copes with an empty category.</summary>
+        /// <summary>
+        /// Vanilla accessories are hidden per kind ([Content] ShowVanilla&lt;Kind&gt; off). The game copes with an empty category.
+        /// Cleanser sprays are essential (the only way to clean a smelly customer): the vanilla can stays until a custom one is in the game.
+        /// </summary>
         public static bool HideKind(Core.AccessoryKind k) =>
-            Plugin.ShowVanillaAccessory.TryGetValue(k, out var show) && !show.Value;
+            Plugin.ShowVanillaAccessory.TryGetValue(k, out var show) && !show.Value
+            && (k != Core.AccessoryKind.Cleanser || Registry.Accessories.Exists(a => a.Def.Kind == k && a.Item != EItemType.None));
 
         public static bool HideAccessories
         {

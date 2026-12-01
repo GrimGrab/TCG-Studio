@@ -196,13 +196,15 @@ namespace TCGCustomCards.Save
                     var entry = new StashEntry
                     {
                         field = name, index = i, mode = mode,
-                        type = elemType.AssemblyQualifiedName,
+                        // The entry's own type: an entry may be a mod subclass with more fields (Hooks.CleanserSaveData).
+                        type = elemType.IsEnum ? elemType.AssemblyQualifiedName : item.GetType().AssemblyQualifiedName,
                         json = elemType.IsEnum ? Convert.ToInt32(item).ToString() : JsonUtility.ToJson(item)
                     };
                     stash.entries.Add(entry);
                     if (mode == "replace")
                     {
-                        copy[i] = Neutralized(item);
+                        // A mod subclass (Hooks.CleanserSaveData) reaches the vanilla save as the game's own type; game types stay as they are.
+                        copy[i] = Neutralized(item, item.GetType().Assembly == typeof(SaveStripper).Assembly ? elemType : null);
                         if (!elemType.IsEnum) entry.saved = JsonUtility.ToJson(copy[i]);
                     }
                     else removed.Add(i);
@@ -338,9 +340,10 @@ namespace TCGCustomCards.Save
             b.storedWarehouseShelfIndex = full - dropped.Count(d => d < full);
         }
 
-        private static object Neutralized(object original)
+        /// <summary>A copy without custom references, as <paramref name="asType"/> (default: the original's type; a base type drops a mod subclass's fields).</summary>
+        private static object Neutralized(object original, Type asType = null)
         {
-            var copy = JsonUtility.FromJson(JsonUtility.ToJson(original), original.GetType());
+            var copy = JsonUtility.FromJson(JsonUtility.ToJson(original), asType ?? original.GetType());
             CustomRefWalker.Walk(copy, CustomRefWalker.Mode.Neutralize);
             return copy;
         }
@@ -531,6 +534,17 @@ namespace TCGCustomCards.Save
             return left;
         }
 
+        /// <summary>A stashed entry's type. Ours too: the plugin is loaded from a file, so Type.GetType may not find its assembly by name.</summary>
+        private static Type TypeOf(string name)
+        {
+            var t = Type.GetType(name);
+            if (t != null || string.IsNullOrEmpty(name)) return t;
+            var own = typeof(SaveStripper).Assembly;
+            int comma = name.IndexOf(',');
+            return comma > 0 && name.Substring(comma + 1).TrimStart().StartsWith(own.GetName().Name + ",", StringComparison.Ordinal)
+                ? own.GetType(name.Substring(0, comma)) : null;
+        }
+
         /// <summary>
         /// Where a replace entry goes: the entry the vanilla save got in its place (<see cref="StashEntry.saved"/>), at its saved index
         /// or wherever it moved (a piece before it wasn't put back, or the player changed the list while the content was missing);
@@ -596,7 +610,7 @@ namespace TCGCustomCards.Save
                 return true;
             }
 
-            var type = Type.GetType(e.type);
+            var type = TypeOf(e.type);
             if (type == null) return false;
             object obj;
             if (type.IsEnum)

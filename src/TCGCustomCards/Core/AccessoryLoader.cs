@@ -62,7 +62,7 @@ namespace TCGCustomCards.Core
                 {
                     if (!AccessoryKinds.TakesMesh(a.Kind))
                     {
-                        Plugin.Log.LogWarning($"Accessory library {where}: 'mesh' is only used by figurines, board games and card supplies (ignored)");
+                        Plugin.Log.LogWarning($"Accessory library {where}: 'mesh' is only used by figurines, board games, card supplies and cleanser sprays (ignored)");
                         a.Mesh = null;
                     }
                     else if (!File.Exists(StudioPaths.ItemFile(dir, a.Mesh)))
@@ -70,6 +70,16 @@ namespace TCGCustomCards.Core
                         Plugin.Log.LogWarning($"Accessory library {where}: model not found '{a.Mesh}' (base item's model used)");
                         a.Mesh = null;
                     }
+                }
+                if (a.Spray != null)
+                {
+                    if (a.Kind != AccessoryKind.Cleanser)
+                    {
+                        Plugin.Log.LogWarning($"Accessory library {where}: 'spray' is only used by cleanser sprays (ignored)");
+                        a.Spray = null;
+                    }
+                    else if (a.Spray.Strength < 0f || a.Spray.Strength > SprayDef.Max || a.Spray.Duration < 0f || a.Spray.Duration > SprayDef.Max)
+                        errors.Add($"spray strength and duration must be between 0 and {SprayDef.Max}");
                 }
                 if (errors.Count > 0)
                 {

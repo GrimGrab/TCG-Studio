@@ -3,6 +3,17 @@
 What changed in each TCG Studio release (the mod and TCG Studio share one version). Downloads, licenses and checksums are on the
 [releases page](https://github.com/GrimGrab/TCG-Studio/releases).
 
+## v2.7.0 - 2026-12-01
+
+Custom cleanser sprays.
+
+- New: Cleanser sprays in TCG Studio (Accessories → Cleanser sprays). Paint the game's cleanser can (label, shoulder, bottom, cap) or bring your own 3D model, with your own name, price and licenses for the small and big delivery box.
+- New: Spray settings for each cleanser: Strength × (how much smell one puff removes) and Can lasts ×. They work by hand and in auto cleansers.
+- New: Custom cans keep their type in auto cleansers when you save and load. Workers refill auto cleansers from custom cleanser boxes too.
+- New setting: Content → ShowVanillaCleansers hides the game's own cleanser. It stays in the shop until you have a custom one, so smelly customers can always be cleaned.
+- Changed: TCG Studio reads the game files once more on its first start (adds the cleanser can).
+After updating: open Game & mod and click Install / Repair to update the mod in the game.
+
 ## v2.6.0 - 2026-11-28
 
 Pack simulator: see what your packs really give before you play.

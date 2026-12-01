@@ -4348,6 +4348,20 @@ export namespace project {
 
 export namespace setfmt {
 	
+	export class AccessorySpray {
+	    strength?: number;
+	    duration?: number;
+	
+	    static createFrom(source: any = {}) {
+	        return new AccessorySpray(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.strength = source["strength"];
+	        this.duration = source["duration"];
+	    }
+	}
 	export class AccessoryLicense {
 	    level: number;
 	    price: number;
@@ -4379,6 +4393,7 @@ export namespace setfmt {
 	    marketMin?: number;
 	    marketMax?: number;
 	    license: AccessoryLicense;
+	    spray?: AccessorySpray;
 	
 	    static createFrom(source: any = {}) {
 	        return new Accessory(source);
@@ -4398,6 +4413,7 @@ export namespace setfmt {
 	        this.marketMin = source["marketMin"];
 	        this.marketMax = source["marketMax"];
 	        this.license = this.convertValues(source["license"], AccessoryLicense);
+	        this.spray = this.convertValues(source["spray"], AccessorySpray);
 	    }
 	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {
@@ -4428,6 +4444,7 @@ export namespace setfmt {
 	    model: boolean;
 	    ownModel: boolean;
 	    perBase: boolean;
+	    smallBox: boolean;
 	
 	    static createFrom(source: any = {}) {
 	        return new AccessoryKind(source);
@@ -4444,8 +4461,10 @@ export namespace setfmt {
 	        this.model = source["model"];
 	        this.ownModel = source["ownModel"];
 	        this.perBase = source["perBase"];
+	        this.smallBox = source["smallBox"];
 	    }
 	}
+	
 	
 	export class AnimKey {
 	    t: number;

@@ -34,7 +34,7 @@ func (x *extractor) packTemplates() error {
 
 // kindOf mirrors the mod's AccessoryKinds.KindOf (true = an item Studio can make custom versions of).
 func kindOf(name string) bool {
-	for _, p := range []string{"DeckBox", "Playmat", "PlayMat", "CardSleeve_", "D20DiceBox", "Manga", "BinderBook", "PreconDeck_", "Toy_", "Boardgame_", "UP_"} {
+	for _, p := range []string{"DeckBox", "Playmat", "PlayMat", "CardSleeve_", "D20DiceBox", "Manga", "BinderBook", "PreconDeck_", "Toy_", "Boardgame_", "UP_", "Deodorant"} {
 		if strings.HasPrefix(name, p) {
 			return true
 		}

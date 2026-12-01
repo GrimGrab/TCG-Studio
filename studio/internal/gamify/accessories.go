@@ -43,6 +43,8 @@ var vanillaCurves = map[string][][2]float64{
 	// Tabletop Geek shop (one big delivery box each): the Speedrobo board games and the Ultra-PRO card supplies.
 	"BoardGame":  {{5, 200}, {7, 300}, {11, 500}, {17, 1000}, {24, 1500}},
 	"CardSupply": {{10, 800}, {14, 1500}, {19, 2000}, {23, 2500}, {28, 2500}, {31, 3000}, {32, 3000}, {33, 3000}, {34, 3000}, {39, 5000}, {44, 5000}, {49, 8000}},
+	// Cleanser spray (Deodorant, game 1.04): one vanilla can (small box level 2 / 150); one synthetic point keeps it rising.
+	"Cleanser": {{2, 150}, {30, 1500}},
 }
 
 // DefaultAccessorySettings spans each kind's vanilla level range.
@@ -58,6 +60,7 @@ func DefaultAccessorySettings() AccessorySettings {
 		"Figurine":   {MinLevel: 6, MaxLevel: 77, PriceScale: 1},
 		"BoardGame":  {MinLevel: 5, MaxLevel: 24, PriceScale: 1},
 		"CardSupply": {MinLevel: 10, MaxLevel: 49, PriceScale: 1},
+		"Cleanser":   {MinLevel: 2, MaxLevel: 30, PriceScale: 1},
 	}
 }
 

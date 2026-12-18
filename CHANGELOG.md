@@ -3,6 +3,15 @@
 What changed in each TCG Studio release (the mod and TCG Studio share one version). Downloads, licenses and checksums are on the
 [releases page](https://github.com/GrimGrab/TCG-Studio/releases).
 
+## v2.7.2 - 2026-12-18
+
+Card versions from cards.csv in the Image folder import.
+
+- New: Import → Image folder: a versions column in cards.csv sets the versions each card comes in, for example "1st Edition; Silver; Silver foil" (empty or "all" = every version the set has). Names: Base, 1st Edition, Silver, Gold, EX and Full Art, each with "foil" for its foil version.
+- New: a cards.csv column named after a version (Silver, Gold foil, 1st Edition foil…) gives that version its own picture, a file in the folder. These pictures don't become cards of their own. The import preview counts both and warns about unknown version names and missing pictures.
+
+After updating: open Game & mod and click Install / Repair to update the mod in the game.
+
 ## v2.7.1 - 2026-12-18
 
 EPL mod import now reads mods built with Unity 6.

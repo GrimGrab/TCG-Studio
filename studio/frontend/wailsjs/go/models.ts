@@ -1240,6 +1240,8 @@ export namespace importer {
 	    offShape: number;
 	    warnings: string[];
 	    samples: FolderSample[];
+	    versionCards: number;
+	    versionPictures: number;
 	
 	    static createFrom(source: any = {}) {
 	        return new FolderPreview(source);
@@ -1263,6 +1265,8 @@ export namespace importer {
 	        this.offShape = source["offShape"];
 	        this.warnings = source["warnings"];
 	        this.samples = this.convertValues(source["samples"], FolderSample);
+	        this.versionCards = source["versionCards"];
+	        this.versionPictures = source["versionPictures"];
 	    }
 	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {

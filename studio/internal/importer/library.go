@@ -3,6 +3,7 @@ package importer
 import (
 	"os"
 	"path/filepath"
+	"strings"
 
 	"tcgstudio/internal/project"
 )
@@ -42,6 +43,13 @@ func cardArtTarget(ws project.Workspace, id, source, code, lang string, opt Opti
 
 func (t artTarget) job(url, cid string) imageJob {
 	return imageJob{url: url, path: filepath.Join(t.dir, cid+t.ext), format: t.format, keep: t.shared}
+}
+
+// versionJob is the job and set.json path of a card version's own picture ("images/<card>_gold_foil.png"; card ids
+// never hold "_", so these never meet another card's file).
+func (t artTarget) versionJob(url, cid, version string) (imageJob, string) {
+	name := cid + "_" + strings.ToLower(version) + t.ext
+	return imageJob{url: url, path: filepath.Join(t.dir, name), format: t.format, keep: t.shared}, "images/" + name
 }
 
 // rel is the card's image path in set.json (in the set's shared folder).

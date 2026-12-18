@@ -8,9 +8,11 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 
 	"tcgstudio/internal/project"
+	"tcgstudio/internal/setfmt"
 )
 
 func writeImage(t *testing.T, path string, w, h int) {
@@ -164,5 +166,129 @@ func TestFolderRarity(t *testing.T) {
 func TestFolderEmpty(t *testing.T) {
 	if _, err := ScanFolder(t.TempDir(), Options{}); err == nil {
 		t.Error("an empty folder should fail")
+	}
+}
+
+// cards.csv can say which versions a card comes in and give a version its own picture; those pictures aren't cards.
+func TestFolderVersions(t *testing.T) {
+	dir := filepath.Join(t.TempDir(), "Versions")
+	writeImage(t, filepath.Join(dir, "Storm.png"), 500, 700)
+	writeImage(t, filepath.Join(dir, "Rogue.png"), 500, 700)
+	writeImage(t, filepath.Join(dir, "Wasp.png"), 500, 700)
+	writeImage(t, filepath.Join(dir, "alt", "storm silver.png"), 500, 700)
+	writeImage(t, filepath.Join(dir, "storm_gold_holo.jpg"), 700, 500)
+	csv := "file,versions,Silver,Gold foil image,Base\n" +
+		"Storm.png,\"1st Edition; Silver, silver foil|Gold Foil\",storm silver,storm_gold_holo.jpg,Storm.png\n" +
+		"Rogue.png,all,,missing.png,\n" +
+		"Wasp,Normal;Shiny,,,\n"
+	if err := os.WriteFile(filepath.Join(dir, "cards.csv"), []byte(csv), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	pv, err := ScanFolder(dir, Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	// 3 cards (the pictures are not cards), the "alt" subfolder held only a picture so it isn't a rarity.
+	if pv.Cards != 3 || pv.VersionCards != 2 || pv.VersionPictures != 2 || len(pv.Rarities) != 1 {
+		t.Fatalf("preview: %+v", pv)
+	}
+	joined := strings.Join(pv.Warnings, "\n")
+	for _, want := range []string{"Shiny", "missing.png", "Base picture column"} {
+		if !strings.Contains(joined, want) {
+			t.Errorf("warnings miss %q:\n%s", want, joined)
+		}
+	}
+
+	ws := project.Workspace{Root: t.TempDir(), Library: project.LibraryDir(t.TempDir())}
+	p, err := folderSource{}.Import(context.Background(), ws, dir, folderSource{}.DefaultOptions(), func(Progress) {})
+	if err != nil {
+		t.Fatal(err)
+	}
+	by := map[string]setfmt.Card{}
+	for _, c := range p.Set.Cards {
+		by[c.ID] = c
+	}
+	storm := by["storm"]
+	if !slices.Equal(storm.Variants, []string{"FirstEdition", "Silver", "Silver_foil", "Gold_foil"}) {
+		t.Errorf("storm versions: %v", storm.Variants)
+	}
+	if storm.VersionImages["Silver"] != "images/storm_silver.png" || storm.VersionImages["Gold_foil"] != "images/storm_gold_foil.png" || len(storm.VersionImages) != 2 {
+		t.Errorf("storm pictures: %v", storm.VersionImages)
+	}
+	for _, rel := range storm.Images() {
+		if _, err := os.Stat(filepath.Join(p.LibFolder, rel)); err != nil {
+			t.Errorf("missing file %s", rel)
+		}
+	}
+	if c := by["rogue"]; c.Variants != nil || c.VersionImages != nil {
+		t.Errorf("rogue: %v %v", c.Variants, c.VersionImages)
+	}
+	if c := by["wasp"]; !slices.Equal(c.Variants, []string{"Base"}) {
+		t.Errorf("wasp: %v", c.Variants)
+	}
+	for _, i := range p.Set.Validate(p.Folder, p.LibFolder) {
+		if i.Level == "error" {
+			t.Errorf("validation: %+v", i)
+		}
+	}
+}
+
+func TestParseVersion(t *testing.T) {
+	for in, want := range map[string]string{"1st Edition": "FirstEdition", "first edition foil": "FirstEdition_foil",
+		"Gold_foil": "Gold_foil", "FULL ART": "FullArt", "fullart holo": "FullArt_foil", "Normal": "Base", "Foil": "Base_foil",
+		"non-foil": "Base", "ex": "EX"} {
+		if got, ok := parseVersion(in); !ok || got != want {
+			t.Errorf("%q → %q %v, want %q", in, got, ok, want)
+		}
+	}
+	for _, in := range []string{"", "shiny", "price"} {
+		if _, ok := parseVersion(in); ok {
+			t.Errorf("%q should not be a version", in)
+		}
+	}
+	for key, want := range map[string]string{"silver": "Silver", "goldfoil": "Gold_foil", "silverimage": "Silver", "image_gold": "Gold",
+		"fullart": "FullArt", "fullartimage": "FullArt"} {
+		if got, ok := versionColumn(key); !ok || got != want {
+			t.Errorf("column %q → %q %v, want %q", key, got, ok, want)
+		}
+	}
+	for _, key := range []string{"file", "name", "number", "rarity", "price", "foilprice", "foil", "artist", "text", "type", "versions"} {
+		if _, ok := versionColumn(key); ok {
+			t.Errorf("column %q should not be a version picture", key)
+		}
+	}
+}
+
+// A version picture that can't be read only loses that picture (reported apart from left-out cards); "variants" is
+// another name for the versions column.
+func TestFolderVersionPictureFails(t *testing.T) {
+	dir := filepath.Join(t.TempDir(), "Broken")
+	writeImage(t, filepath.Join(dir, "Storm.png"), 500, 700)
+	if err := os.WriteFile(filepath.Join(dir, "storm gold.png"), []byte("not an image"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	csv := "file,variants,gold\nStorm.png,Base;Gold,storm gold.png\n"
+	if err := os.WriteFile(filepath.Join(dir, "cards.csv"), []byte(csv), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	ws := project.Workspace{Root: t.TempDir(), Library: project.LibraryDir(t.TempDir())}
+	var done string
+	p, err := folderSource{}.Import(context.Background(), ws, dir, folderSource{}.DefaultOptions(), func(pr Progress) {
+		if pr.Stage == "done" {
+			done = pr.Message
+		}
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(p.Set.Cards) != 1 {
+		t.Fatalf("cards: %d", len(p.Set.Cards))
+	}
+	c := p.Set.Cards[0]
+	if !slices.Equal(c.Variants, []string{"Base", "Gold"}) || c.VersionImages != nil {
+		t.Errorf("card: %v %v", c.Variants, c.VersionImages)
+	}
+	if strings.Contains(done, "left out") || !strings.Contains(done, "1 version picture(s) failed") || !strings.Contains(done, "storm_gold.png") {
+		t.Errorf("message: %q", done)
 	}
 }

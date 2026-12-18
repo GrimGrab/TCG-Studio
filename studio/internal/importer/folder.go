@@ -27,7 +27,8 @@ import (
 //
 //	<folder>\            set name = folder name
 //	  logo.png|set.png   optional set logo (pack art icon)
-//	  cards.csv          optional: file,name,number,rarity,price,foilPrice,artist,text,type (only "file" required)
+//	  cards.csv          optional: file,name,number,rarity,price,foilPrice,artist,text,type (only "file" required),
+//	                     versions + one picture column per version (folder_versions.go)
 //	  <Rarity>\…         optional rarity subfolders, lowest first by name ("1 Common", "2 Rare"…); top-level images = Common
 //
 // The file name is the card's name and id; cards are numbered in file-name order. With Options.StripNumbers a leading
@@ -115,6 +116,9 @@ type FolderPreview struct {
 	OffShape   int            `json:"offShape"` // images far from a card's shape (kept as they are)
 	Warnings   []string       `json:"warnings"`
 	Samples    []FolderSample `json:"samples"` // the first cards, to show how file names are read
+	// From cards.csv's version columns: cards with their own versions list, and version pictures found.
+	VersionCards    int `json:"versionCards"`
+	VersionPictures int `json:"versionPictures"`
 }
 
 type FolderSample struct {
@@ -244,6 +248,28 @@ func scanFolder(dir string, opt Options) (*folderScan, error) {
 	if err != nil {
 		return nil, err
 	}
+	// Version pictures named in cards.csv are pictures of a card, not cards: take them out of the card list (and drop a
+	// subfolder that only held them from the rarities).
+	cv := readCSVVersions(rows)
+	rowPics, picFiles, missingPics := versionPictures(newFolderIndex(files), rows, cv)
+	if len(picFiles) > 0 {
+		kept, inUse := files[:0], map[string]bool{}
+		for _, f := range files {
+			if !picFiles[strings.ToLower(f.path)] {
+				kept = append(kept, f)
+				inUse[strings.ToLower(f.folderRarity)] = true
+			}
+		}
+		files = kept
+		var fs []string
+		for _, r := range folders {
+			if inUse[strings.ToLower(r)] {
+				fs = append(fs, r)
+			}
+		}
+		folders = fs
+	}
+	var offList []string
 	if len(files) == 0 {
 		return nil, fmt.Errorf("no card images (PNG, JPG, WebP or AVIF) found in %s", dir)
 	}
@@ -279,6 +305,20 @@ func scanFolder(dir string, opt Options) (*folderScan, error) {
 		if i, ok := matchRow(rows, f.rel); ok {
 			used[i] = true
 			c.applyRow(rows[i])
+			c.Versions = cv.rows[i].versions
+			if len(rowPics[i]) > 0 {
+				c.VersionImages = rowPics[i]
+				p.VersionPictures += len(rowPics[i])
+				for _, v := range sortedVersionKeys(rowPics[i]) {
+					if !allows(c.Versions, v) {
+						offList = append(offList, c.Name)
+						break
+					}
+				}
+			}
+			if len(c.Versions) > 0 {
+				p.VersionCards++
+			}
 		}
 		if n, err := strconv.Atoi(c.Number); err == nil {
 			maxNum, width = max(maxNum, n), max(width, len(c.Number))
@@ -347,6 +387,7 @@ func scanFolder(dir string, opt Options) (*folderScan, error) {
 	if len(p.Unmatched) > 0 {
 		p.Warnings = append(p.Warnings, fmt.Sprintf("%d cards.csv row(s) name a file that isn't in the folder", len(p.Unmatched)))
 	}
+	p.Warnings = append(p.Warnings, versionWarnings(cv, missingPics, offList)...)
 	return s, nil
 }
 
@@ -497,7 +538,7 @@ func readCardsCSV(dir string) ([]map[string]string, error) {
 		return []map[string]string{}, nil
 	}
 	alias := map[string]string{"image": "file", "filename": "file", "foil": "foilprice", "description": "text",
-		"no": "number", "#": "number", "cardnumber": "number", "usd": "price"}
+		"no": "number", "#": "number", "cardnumber": "number", "usd": "price", "variants": "versions", "version": "versions"}
 	var keys []string
 	for _, h := range recs[0] {
 		k := strings.ToLower(strings.ReplaceAll(strings.TrimSpace(h), " ", ""))

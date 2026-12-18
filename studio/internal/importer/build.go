@@ -8,6 +8,7 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
@@ -36,6 +37,10 @@ type cardIn struct {
 	USD       *float64
 	USDFoil   *float64
 	EUR       *float64
+	// Versions: the card's own versions (set.json card "variants", game keys); nil = the set's list.
+	Versions []string
+	// VersionImages: a version's own picture (key → image to read, like Image). Image folder only.
+	VersionImages map[string]versionPic
 }
 
 // setIn describes a whole set for buildProject.
@@ -124,7 +129,7 @@ func buildProject(ctx context.Context, ws project.Workspace, in setIn, opt Optio
 		cm := project.CardMeta{SourceID: c.SourceID, Name: c.Name, TypeLine: c.TypeLine, Colors: c.Colors, SrcRarity: c.SrcRarity,
 			Variant: c.Variant, CMC: c.Cost, Power: c.Power, USD: c.USD, USDFoil: c.USDFoil, EUR: c.EUR}
 		card := setfmt.Card{ID: cid, Name: name, Description: c.Text, Artist: c.Artist, Rarity: in.Rarity(c.SrcRarity),
-			Number: c.Number, Image: rel, Play: play, Price: RealPrice(cm)}
+			Number: c.Number, Image: rel, Play: play, Price: RealPrice(cm), Variants: c.Versions}
 		set.Cards = append(set.Cards, card)
 		meta.Cards[cid] = cm
 		j := art.job(c.Image, cid)
@@ -136,6 +141,23 @@ func buildProject(ctx context.Context, ws project.Workspace, in setIn, opt Optio
 			j.keep = false
 		}
 		jobs = append(jobs, j)
+		for _, v := range sortedVersionKeys(c.VersionImages) {
+			vp := c.VersionImages[v]
+			vj, vrel := art.versionJob(vp.Path, cid, v)
+			vj.rotate, vj.aspect = in.Rotate, in.Aspect
+			if vp.Aspect > 0 {
+				vj.aspect = vp.Aspect
+			}
+			if in.Local {
+				vj.keep = false
+			}
+			jobs = append(jobs, vj)
+			if card.VersionImages == nil {
+				card.VersionImages = map[string]string{}
+			}
+			card.VersionImages[v] = vrel
+		}
+		set.Cards[len(set.Cards)-1] = card
 	}
 	if len(set.Cards) == 0 {
 		if in.ReleasedAt > time.Now().Format("2006-01-02") {
@@ -173,7 +195,9 @@ func buildProject(ctx context.Context, ws project.Workspace, in setIn, opt Optio
 		_ = os.RemoveAll(folder)
 		return nil, err
 	}
-	// Cards whose art didn't download are left out rather than kept with a missing image.
+	// Cards whose art didn't download are left out rather than kept with a missing image. A version picture that failed
+	// only loses that picture (the version shows the main image), so it is reported apart from the cards left out.
+	var versionFailed []string
 	if len(failed) > 0 {
 		bad := map[string]bool{}
 		for _, f := range failed {
@@ -185,9 +209,19 @@ func buildProject(ctx context.Context, ws project.Workspace, in setIn, opt Optio
 				delete(meta.Cards, c.ID)
 				continue
 			}
+			for v, rel := range c.VersionImages {
+				if bad[rel] {
+					delete(c.VersionImages, v)
+					versionFailed = append(versionFailed, path.Base(rel))
+				}
+			}
+			if len(c.VersionImages) == 0 {
+				c.VersionImages = nil
+			}
 			kept = append(kept, c)
 		}
 		set.Cards = kept
+		failed = slices.DeleteFunc(failed, func(f string) bool { return slices.Contains(versionFailed, f) })
 		if len(set.Cards) == 0 {
 			_ = os.RemoveAll(folder)
 			return nil, fmt.Errorf("no card images could be downloaded for %s", in.Name)
@@ -205,6 +239,10 @@ func buildProject(ctx context.Context, ws project.Workspace, in setIn, opt Optio
 	msg := fmt.Sprintf("Imported %d cards", len(set.Cards))
 	if len(failed) > 0 {
 		msg += fmt.Sprintf(" (%d left out, their images failed: %s)", len(failed), strings.Join(failed, ", "))
+	}
+	if len(versionFailed) > 0 {
+		msg += fmt.Sprintf("; %d version picture(s) failed, those versions show the card's main image: %s", len(versionFailed),
+			strings.Join(versionFailed, ", "))
 	}
 	report(Progress{Stage: "done", Done: len(jobs), Total: len(jobs), Message: msg})
 	return p, nil

@@ -757,6 +757,9 @@
               <span class="sub">{preview.csv ? 'rows matched' : 'none in the folder'}</span></div>
             <div class="stat"><span class="label">Set logo</span><b>{preview.logo ? 'Yes' : '—'}</b><span class="sub">{preview.logo ? 'for the pack art' : 'logo.png / set.png'}</span></div>
           </div>
+          {#if preview.versionCards || preview.versionPictures}
+            <p class="muted small">From cards.csv: {preview.versionCards} card(s) with their own versions, {preview.versionPictures} version picture(s).</p>
+          {/if}
           {#each preview.warnings ?? [] as w}<div class="notice">{w}</div>{/each}
           <div class="block">
             <div class="bhead"><h2>Set</h2><span class="muted small">project {preview.projectId}</span></div>
@@ -818,6 +821,13 @@
             <li><b>cards.csv</b> (comma or semicolon separated): a <code>file</code> column plus any of <code>name, number,
               rarity, price, foilPrice, artist, text, type</code>. Its values beat the folder and file name; <code>price</code>
               (USD) is the real price Gamify uses, read again by Refresh prices.</li>
+            <li><b>Versions</b> in cards.csv: a <code>versions</code> column lists the versions a card comes in, e.g.
+              <code>1st Edition; Silver; Silver foil</code> (empty or <code>all</code> = every version the set has). Names: Base,
+              1st Edition, Silver, Gold, EX, Full Art, each with “foil” for its foil version. A column named after a version
+              (<code>Silver</code>, <code>Gold foil</code>, <code>1st Edition foil</code>…) gives that version its own picture: a file
+              in the folder, in any subfolder (a subfolder with only version pictures isn't a rarity). Those pictures don't become
+              cards of their own. A version without one shows the card's file; a foil version first uses its normal version's
+              picture, so Silver foil uses the Silver picture.</li>
             <li>Card-shaped images (5:7, like 63×88 mm) fill the card; landscape ones are turned upright.</li>
           </ul>
         </details>

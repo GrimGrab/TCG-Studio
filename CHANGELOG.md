@@ -3,6 +3,14 @@
 What changed in each TCG Studio release (the mod and TCG Studio share one version). Downloads, licenses and checksums are on the
 [releases page](https://github.com/GrimGrab/TCG-Studio/releases).
 
+## v2.7.1 - 2026-12-18
+
+EPL mod import now reads mods built with Unity 6.
+
+- Fixed: importing an Enhanced Prefab Loader mod built with Unity 6 (such as 6000.0.66f2, the game's current engine) failed with "only Unity 2021.3 bundles can be read". Both Unity 6 and older Unity 2021.3 mods now import.
+
+After updating: open Game & mod and click Install / Repair to update the mod in the game.
+
 ## v2.7.0 - 2026-12-01
 
 Custom cleanser sprays.

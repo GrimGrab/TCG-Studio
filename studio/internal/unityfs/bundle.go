@@ -13,7 +13,7 @@ import (
 
 // Bundle is a Unity AssetBundle ("UnityFS" container) as Unity's ChunkBasedCompression builds it: LZ4 (or uncompressed)
 // blocks holding the serialized file(s) and their .resS data. Blocks are decompressed on demand, so a large bundle is
-// never unpacked to disk. Only what Enhanced Prefab Loader's exporter writes is supported (LZ4 chunks, Unity 2021.3);
+// never unpacked to disk. Only what Enhanced Prefab Loader's exporter writes is supported (LZ4 chunks, Unity 2021.3 or 6);
 // anything else is refused with a clear error rather than half-read.
 type Bundle struct {
 	Path   string
@@ -79,8 +79,8 @@ func OpenBundle(path string) (b *Bundle, err error) {
 	}
 	r.cstr() // "5.x.x"
 	b = &Bundle{Path: path, Unity: r.cstr(), f: f, cache: map[int][]byte{}}
-	if !strings.HasPrefix(b.Unity, "2021.3.") {
-		return nil, fmt.Errorf("bundle was built with Unity %s; only Unity 2021.3 bundles (the game's version) can be read", b.Unity)
+	if !strings.HasPrefix(b.Unity, "2021.3.") && !strings.HasPrefix(b.Unity, "6000.") {
+		return nil, fmt.Errorf("bundle was built with Unity %s; only Unity 6 (the game's version) and Unity 2021.3 (the game before its Unity 6 update) bundles can be read", b.Unity)
 	}
 	r.i64() // total size
 	cInfo := int64(r.u32())

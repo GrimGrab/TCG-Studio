@@ -77,7 +77,6 @@ namespace UnityEngine
         public static float Floor(float x) => MathF.Floor(x);
         public static int FloorToInt(float x) => (int)MathF.Floor(x);
         public static int CeilToInt(float x) => (int)MathF.Ceiling(x);
-        public static int RoundToInt(float x) => (int)MathF.Round(x);
         public static float Min(float a, float b) => a < b ? a : b;
         public static float Max(float a, float b) => a > b ? a : b;
         public static int Min(int a, int b) => a < b ? a : b;
@@ -88,6 +87,5 @@ namespace UnityEngine
         public static float Lerp(float a, float b, float t) => a + (b - a) * Clamp01(t);
         public static float LerpUnclamped(float a, float b, float t) => a + (b - a) * t;
         public static float SmoothStep(float a, float b, float t) { t = Clamp01(t); t = t * t * (3f - 2f * t); return a + (b - a) * t; }
-        public static float Repeat(float t, float length) => Clamp(t - Floor(t / length) * length, 0f, length);
     }
 }

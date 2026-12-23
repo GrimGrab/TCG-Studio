@@ -3,6 +3,15 @@
 What changed in each TCG Studio release (the mod and TCG Studio share one version). Downloads, licenses and checksums are on the
 [releases page](https://github.com/GrimGrab/TCG-Studio/releases).
 
+## v2.8.1 - 2026-12-23
+
+Small follow-up to hit moments.
+
+- Changed: The Vault hit moment uses much less memory while it plays, which can help against small stutters on slower computers. It should look the same as before.
+- Changed: Small clean-up of the hit moments code.
+
+After updating: open Game & mod and click Install / Repair to update the mod in the game.
+
 ## v2.8.0 - 2026-12-23
 
 Hit moments: big pulls get their own reveal.

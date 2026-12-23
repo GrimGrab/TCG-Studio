@@ -16,9 +16,7 @@ export const TIERS = [
  * shows; main, light = its colours; beats = what picture and sound do together on the way (heartbeats, bolts, cracks, cuts, rockets, the clock
  * stopping, the vault's locks, blows, stars, steps up, orbs); quiet = when it goes silent; still = no shaking before the hit.
  */
-export type MomentId = 'gold' | 'meteor' | 'storm' | 'prism' | 'freeze' | 'phoenix' | 'shadow' | 'nova'
-  | 'portal' | 'tide' | 'clock' | 'blossom' | 'decrypt' | 'blades' | 'summon' | 'fireworks' | 'dragon' | 'reels'
-  | 'vault' | 'smith' | 'stars' | 'climb' | 'mana';
+export type MomentId = string;
 export interface MomentInfo { id: MomentId; kind: string; name: string; about: string; hit: number; length: number; main: string; light: string; beats?: number[]; quiet?: number; still?: boolean }
 export const MOMENTS = data as MomentInfo[];
 export const momentInfo = (id: MomentId) => MOMENTS.find((m) => m.id === id)!;

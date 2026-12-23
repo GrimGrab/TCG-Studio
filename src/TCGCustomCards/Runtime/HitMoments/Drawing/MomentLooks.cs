@@ -77,7 +77,7 @@ namespace TCGCustomCards.Runtime.HitMoments
             {
                 float r = (u - k * gap) / time;
                 if (r <= 0f || r >= 1f) continue;
-                float d = Mathf.Lerp(400f, to, 1f - Mathf.Pow(1f - r, 3f)) * _strength;
+                float d = Mathf.Lerp(400f, to, Out(r)) * _strength;
                 Q(l, FxShapes.Ring, colors[k], 0f, y, d, d * flat, (1f - r) * (_calm ? 0.4f : 1.2f));
             }
         }
@@ -412,7 +412,7 @@ namespace TCGCustomCards.Runtime.HitMoments
 
         private void PhoenixAfter(float u)
         {
-            float f = u - Freeze, spread = 1f - Mathf.Pow(1f - Mathf.Clamp01(f / 0.45f), 3f), flap = 0.1f * Mathf.Sin(u * 2.6f) * Smooth((u - 0.4f) / 0.6f);
+            float f = u - Freeze, spread = Out(f / 0.45f), flap = 0.1f * Mathf.Sin(u * 2.6f) * Smooth((u - 0.4f) / 0.6f);
             Q(_light, FxShapes.Glow, _main, 0f, 60f, 2500f * _strength, 1900f, Mathf.Lerp(0.4f, 0.95f, Mathf.Exp(-u * 1.5f)));
             Q(_light, FxShapes.Glow, _pale, 0f, 0f, 1100f, 1400f, Mathf.Lerp(0.35f, 0.9f, Mathf.Exp(-u * 1.5f)));
             for (int side = -1; side <= 1; side += 2)
@@ -538,7 +538,7 @@ namespace TCGCustomCards.Runtime.HitMoments
 
         private void NovaAfter(float u)
         {
-            float f = u - Freeze, away = 1f - Mathf.Exp(-u * 2.2f), size = _strength, wide = 1f - Mathf.Pow(1f - Mathf.Clamp01(u / 0.3f), 3f);
+            float f = u - Freeze, away = 1f - Mathf.Exp(-u * 2.2f), size = _strength, wide = Out(u / 0.3f);
             for (int i = 0; i < 14; i++) // the cloud it leaves
             {
                 float a = i * 2.4f + u * 0.05f, d = away * (300f + i % 5 * 190f) * size, z = Mathf.Lerp(300f, 1250f, away) * size;

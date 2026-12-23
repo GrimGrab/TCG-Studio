@@ -36,8 +36,6 @@ namespace TCGCustomCards.Hooks
             Compat.Field<CardOpeningSequence, List<CardData>>(typeof(PackOpening), "m_ManualOpenCardDataList");
         private static readonly AccessTools.FieldRef<CardOpeningSequence, List<float>> ValuesRef =
             Compat.Field<CardOpeningSequence, List<float>>(typeof(PackOpening), "m_CardValueList");
-        private static readonly AccessTools.FieldRef<CardOpeningSequence, float> HighValueRef =
-            Compat.Field<CardOpeningSequence, float>(typeof(PackOpening), "m_HighValueCardThreshold");
         private static readonly AccessTools.FieldRef<CardOpeningSequence, int> IndexRef =
             Compat.Field<CardOpeningSequence, int>(typeof(PackOpening), "m_CurrentOpenedCardIndex");
         private static readonly AccessTools.FieldRef<CardOpeningSequence, bool> KeyDownRef =
@@ -49,8 +47,6 @@ namespace TCGCustomCards.Hooks
         public static IReadOnlyList<float> Values(CardOpeningSequence s) => ValuesRef(s);
         /// <summary>The card in front (in <see cref="Left"/>: the one leaving).</summary>
         public static int Index(CardOpeningSequence s) => IndexRef(s);
-        /// <summary>The price from which the game itself celebrates a card (grows with the shop level).</summary>
-        public static float HighValue(CardOpeningSequence s) => HighValueRef(s);
 
         private static CardOpeningSequence _held; // the opening being held (null = none)
         private static float _heldSince, _holdFor, _skippedAt;

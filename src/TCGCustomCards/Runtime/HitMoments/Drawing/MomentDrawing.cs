@@ -99,7 +99,7 @@ namespace TCGCustomCards.Runtime.HitMoments
         public static void Price(float u, out float part, out float size)
         {
             float k = Smooth((u - 0.25f) / 0.12f);
-            part = 1f - Mathf.Pow(1f - Mathf.Clamp01((u - 0.3f) / 0.9f), 3f);
+            part = Out((u - 0.3f) / 0.9f);
             size = k <= 0f ? 0f : Mathf.Lerp(1.8f, 1f, k) * (1f + 0.05f * Mathf.Exp(-Mathf.Max(0f, u - 0.4f) * 4f) * Mathf.Sin(u * 30f));
         }
 
@@ -174,7 +174,7 @@ namespace TCGCustomCards.Runtime.HitMoments
         private void Reveal(float u, Vector3 shake)
         {
             float f = u - Freeze, size = _strength;
-            float glow = Mathf.Lerp(0.42f, 1f, Mathf.Exp(-u * 1.5f)) * (_calm ? 0.6f : 1f), grow = 1f - Mathf.Pow(1f - Mathf.Clamp01(u / 0.22f), 3f);
+            float glow = Mathf.Lerp(0.42f, 1f, Mathf.Exp(-u * 1.5f)) * (_calm ? 0.6f : 1f), grow = Out(u / 0.22f);
             const int rays = 28;
             for (int i = 0; i < rays; i++)
             {
@@ -189,7 +189,7 @@ namespace TCGCustomCards.Runtime.HitMoments
             {
                 float r = (u - k * 0.1f) / 0.75f;
                 if (r <= 0f || r >= 1f) continue;
-                float d = Mathf.Lerp(500f, 3600f, 1f - Mathf.Pow(1f - r, 3f)) * size;
+                float d = Mathf.Lerp(500f, 3600f, Out(r)) * size;
                 _light.Quad(FxShapes.Ring, Vector2.zero, Vector2.one * d, 0f, Fade(k % 2 == 1 ? _main : _pale, (1f - r) * (_calm ? 0.4f : 1.2f)));
             }
 

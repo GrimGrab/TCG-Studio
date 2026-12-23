@@ -53,31 +53,6 @@ namespace TCGCustomCards.Runtime.HitMoments
             }
         }
 
-        /// <summary>A tongue of fire: licks up from x, y, soft at its sides.</summary>
-        private static void Tongue(FxShapes l, float x, float y, float wide, float tall, float seed, float t, Color root, Color mid, Color tip, float alpha, float lean = 0f)
-        {
-            if (alpha <= 0.003f || tall < 2f) return;
-            const int rows = 9;
-            Vector2 a0 = default, m0 = default, b0 = default;
-            Color c0 = default, e0 = default;
-            for (int i = 0; i <= rows; i++)
-            {
-                float s = i / (float)rows, sway = (0.55f * Mathf.Sin(s * 4.2f - t * 8f + seed) + 0.3f * Mathf.Sin(s * 8f - t * 13f + seed * 2.3f)) * wide * s;
-                float half = wide * 0.5f * Mathf.Pow(1f - s, 0.8f) * (1f + 0.45f * s * Mathf.Sin(s * 9f - t * 11f + seed * 1.7f)) * Mathf.Min(1f, 0.55f + s * 3f);
-                float px = x + sway + lean * s * s, py = y - tall * s;
-                var c = Blend(root, mid, tip, s);
-                c = Fade(c, alpha * Mathf.Min(1f, s * 6f) * Mathf.Pow(1f - s, 0.6f));
-                var e = Fade(Color.Lerp(c, tip, 0.6f), 0f);
-                Vector2 a1 = At(px - half, py), m1 = At(px, py), b1 = At(px + half, py);
-                if (i > 0)
-                {
-                    l.Shaded(m0, a0, a1, m1, c0, e0, e, c);
-                    l.Shaded(m0, b0, b1, m1, c0, e0, e, c);
-                }
-                a0 = a1; m0 = m1; b0 = b1; c0 = c; e0 = e;
-            }
-        }
-
         // ---- Dragon
 
         private static readonly Color Scarlet = Rgb(222, 36, 28), Crimson = Rgb(150, 12, 22), Belly = Rgb(255, 206, 110), Horn = Rgb(255, 240, 205);
@@ -356,8 +331,7 @@ namespace TCGCustomCards.Runtime.HitMoments
             for (int row = 0; row < 2; row++) // running lights
                 for (int i = 0; i < 25; i++)
                 {
-                    float x = Mathf.Lerp(-860f, 860f, i / 24f), y = row == 0 ? -482f - 104f * (i % 2) : 494f, on = (i + (row == 0 ? 0 : 1) + (int)(t * (_calm ? 3f : 10f))) % 3 == 0 ? 1f : 0.2f;
-                    if (row == 0) y = i % 2 == 0 ? -484f : -584f;
+                    float x = Mathf.Lerp(-860f, 860f, i / 24f), y = row != 0 ? 494f : i % 2 == 0 ? -484f : -584f, on = (i + (row == 0 ? 0 : 1) + (int)(t * (_calm ? 3f : 10f))) % 3 == 0 ? 1f : 0.2f;
                     on = Mathf.Lerp(on, 0.65f + 0.35f * Mathf.Sin(t * 9f + i * 2f), lit);
                     Puff(l, Coin16, x, y, 0f, 11f, 11f, Color.Lerp(Rgb(120, 60, 20), Color.white, on), Color.Lerp(Rgb(70, 30, 10), Rgb(255, 214, 90), on), alpha);
                     Q(glow, FxShapes.Glow, _pale, x, y, 90f, 90f, on * 0.75f * alpha);

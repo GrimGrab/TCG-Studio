@@ -42,7 +42,7 @@ namespace TCGCustomCards.Runtime.HitMoments
         private static readonly float[] HornCuts = { 0f, 0.12f, 0.35f, 0.6f, 0.85f, 1f }, HornTones = { 0.6f, 0.18f, -0.12f, -0.38f, -0.5f }, HornWarm = { 0.2f, 0f, 0.1f, 0.5f, 1f };
         private static readonly float[] HandleCuts = { 0f, 0.12f, 0.3f, 0.52f, 0.78f, 1f }, HandleTones = { -0.05f, 0.34f, 0.08f, -0.2f, -0.46f }, LeatherTones = { 0.02f, 0.26f, 0.06f, -0.22f, -0.45f };
         private static readonly float[] HeadCuts = { 0f, 0.03f, 0.23f, 0.255f, 0.745f, 0.77f, 0.97f, 1f }, HeadTones = { 0.5f, 0.2f, 0.7f, -0.04f, -0.12f, -0.42f, -0.2f };
-        private static readonly Vector3[] HingeRows = Rows(-92, -716, -590, -80, -722, -584, -32, -722, -584, -26, -714, -592, 26, -714, -592, 32, -722, -584, 80, -722, -584, 92, -716, -590), SpokeRows = Rows(60, -25, 25, 210, -16, 16, 306, -13, 13);
+        private static readonly Vector3[] HingeRows = Rows(-92, -716, -590, -80, -722, -584, -32, -722, -584, -26, -714, -592, 26, -714, -592, 32, -722, -584, 80, -722, -584, 92, -716, -590), UpperHinge = HingeRows.Select(r => new Vector3(r.x - 235f, r.y, r.z)).ToArray(), LowerHinge = HingeRows.Select(r => new Vector3(r.x + 235f, r.y, r.z)).ToArray(), SpokeRows = Rows(60, -25, 25, 210, -16, 16, 306, -13, 13);
         private static readonly Vector3[] FootRows = Rows(612, -372, 380, 626, -392, 400, 700, -400, 408), WaistRows = Rows(482, -330, 350, 496, -252, 262, 520, -196, 205, 548, -172, 182, 576, -184, 194, 598, -240, 250, 614, -330, 338);
         private static readonly Vector3[] HornRows = Rows(-440, 399, 484, -520, 399, 474, -610, 399, 454, -700, 399, 430, -770, 399, 411, -812, 399, 402), BodyRows = Rows(399, -456, 486, 406, -456, 486, 462, -450, 480, 484, -420, 450);
         private static readonly Vector3[] HandleRows = Rows(-1246, -17, 17, -1180, -24, 24, -960, -25, 25, -700, -22, 22, -380, -28, 28, 230, -36, 36);
@@ -105,6 +105,14 @@ namespace TCGCustomCards.Runtime.HitMoments
             l.Fill(_corners, Fade(color, alpha));
         }
 
+        /// <summary>A flat shape r times its size, put at x, y, z.</summary>
+        private void Shape(FxShapes l, Vector2[] shape, Place at, float x, float y, float z, float r, Color color, float alpha)
+        {
+            _corners.Clear();
+            foreach (var p in shape) _corners.Add(at(x + p.x * r, y + p.y * r, z));
+            l.Fill(_corners, Fade(color, alpha));
+        }
+
         /// <summary>A ring in n pieces, each coloured by where it is on the circle (a), so that it looks round.</summary>
         private void Band(FxShapes l, Place at, float r0, float r1, int n, Func<float, Color> color, float alpha, float z = 0f)
         {
@@ -140,7 +148,7 @@ namespace TCGCustomCards.Runtime.HitMoments
 
         private void Rivet(FxShapes l, Place at, float x, float y, float r, Color metal, float alpha)
         {
-            void D(float dx, float k, Color c) => Shape(l, Stud, p => at(x + dx * r + p.x * r * k, y + dx * r * 1.2f + p.y * r * k, 0f), c, alpha);
+            void D(float dx, float k, Color c) => Shape(l, Stud, at, x + dx * r, y + dx * r * 1.2f, 0f, r * k, c, alpha);
             D(0.22f, 1.18f, Rgb(9, 10, 14));
             D(0f, 1f, Tint(metal, -0.12f));
             D(-0.2f, 0.68f, Tint(metal, 0.32f));
@@ -188,8 +196,8 @@ namespace TCGCustomCards.Runtime.HitMoments
                 Four(_rubble, put(-52f, 574f, 0f), put(-52f, 646f, 0f), put(52f, 646f, 0f), put(52f, 574f, 0f), Tint(BrassMetal, 0.1f + 0.4f * Facing(a)), alpha);
                 Four(_rubble, put(-45f, 570f, 0f), put(-45f, 640f, 0f), put(45f, 640f, 0f), put(45f, 570f, 0f), Rgb(7, 7, 10), alpha);
             }
-            for (int y = -235; y <= 235; y += 470) // the hinges
-                Skin(_rubble, HingeRows.Select(r => new Vector3(r.x + y, r.y, r.z)).ToArray(), Rounded, (c, r) => Tint(r == 3 ? BrassMetal : Steel, RoundTones[c] - 0.2f), Flat, alpha);
+            for (int i = 0; i < 2; i++) // the hinges
+                Skin(_rubble, i == 0 ? UpperHinge : LowerHinge, Rounded, (c, r) => Tint(r == 3 ? BrassMetal : Steel, RoundTones[c] - 0.2f), Flat, alpha);
             Q(_over, FxShapes.Glow, _main, 0f, 0f, 1900f, 1900f, lit);
             Q(_over, FxShapes.Glow, _pale, 0f, 0f, 1150f, 1150f, lit);
         }
@@ -219,7 +227,7 @@ namespace TCGCustomCards.Runtime.HitMoments
                 return new Vector2((-560f + a * cos + z * sin) * near, -y * near);
             };
             Place shadow = (x, y, z) => at(x + 16f, y + 22f, z);
-            void D(float r, Color c, float x = 0f, float y = 0f, float z = 0f, Vector2[] shape = null, float part = 1f) => Shape(_shards, shape ?? Nugget, p => at(x + p.x * r, y + p.y * r, z), c, alpha * part);
+            void D(float r, Color c, float x = 0f, float y = 0f, float z = 0f, Vector2[] shape = null, float part = 1f) => Shape(_shards, shape ?? Nugget, at, x, y, z, r, c, alpha * part);
             void B(float r0, float r1, int n, Func<float, Color> c, float z = 0f) => Band(_shards, at, r0, r1, n, c, alpha, z);
             void E(float r, float z0, float z1, float k, float f, Color metal) => Edge(_shards, at, r, z0, z1, a => Tint(metal, k + f * Facing(a), open * 0.3f, Golden), alpha);
             void Slab(Place put, float r0, float r1, float w0, float w1, Color c, float part = 1f) => Four(_shards, put(-w0, r0, 0f), put(-w1, r1, 0f), put(w1, r1, 0f), put(w0, r0, 0f), c, alpha * part);

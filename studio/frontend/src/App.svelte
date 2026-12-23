@@ -17,13 +17,14 @@
   import Employees from './views/Employees.svelte';
   import Shaders from './views/Shaders.svelte';
   import Borders from './views/Borders.svelte';
+  import HitMoments from './views/HitMoments.svelte';
   import ShopLook from './views/ShopLook.svelte';
   import ModSettings from './views/ModSettings.svelte';
   import Setups from './views/Setups.svelte';
   import Storage from './views/Storage.svelte';
   import Catalog from './views/Catalog.svelte';
 
-  type View = 'setup' | 'setups' | 'storage' | 'catalog' | 'projects' | 'import' | 'accessories' | 'furniture' | 'decorations' | 'customers' | 'employees' | 'shaders' | 'borders' | 'shoplook' | 'gamify' | 'modsettings' | 'settings' | 'editor';
+  type View = 'setup' | 'setups' | 'storage' | 'catalog' | 'projects' | 'import' | 'accessories' | 'furniture' | 'decorations' | 'customers' | 'employees' | 'shaders' | 'borders' | 'hitmoments' | 'shoplook' | 'gamify' | 'modsettings' | 'settings' | 'editor';
   let view = $state<View>('projects');
   let openId = $state('');
   let storageBusy = $state(false); // a Storage page task is running (it keeps running on other pages)
@@ -320,6 +321,7 @@
         {@render item('employees', 'Employees', 'people', view === 'employees')}
         {@render item('shaders', 'Shaders', 'wand', view === 'shaders')}
         {@render item('borders', 'Borders', 'frame', view === 'borders')}
+        {@render item('hitmoments', 'Hit moments', 'sparkle', view === 'hitmoments')}
         {@render item('shoplook', 'Game look', 'store', view === 'shoplook')}
         {@render item('gamify', 'Gamify', 'chart', view === 'gamify')}
         {@render item('modsettings', 'Mod settings', 'sliders', view === 'modsettings')}
@@ -451,6 +453,8 @@
       <Shaders {notify} />
     {:else if view === 'borders'}
       <Borders {notify} />
+    {:else if view === 'hitmoments'}
+      <HitMoments {notify} />
     {:else if view === 'shoplook'}
       <ShopLook {notify} />
     {:else if view === 'gamify'}

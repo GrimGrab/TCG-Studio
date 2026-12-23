@@ -29,6 +29,7 @@ type Entry struct {
 	Min         *float64 `json:"min,omitempty"`
 	Max         *float64 `json:"max,omitempty"`
 	Options     []string `json:"options,omitempty"` // enum values
+	Multi       bool     `json:"multi,omitempty"`   // any number of the options, separated by commas
 	line        int
 }
 
@@ -67,6 +68,9 @@ func parse(lines []string) []Section {
 			}
 		case strings.HasPrefix(l, "# "):
 			k, v, ok := strings.Cut(strings.TrimPrefix(l, "# "), ":")
+			if strings.HasPrefix(k, "Multiple values can be set") {
+				pending.Multi = true
+			}
 			if !ok {
 				continue
 			}
@@ -151,7 +155,7 @@ func SetMany(path string, kvs [][3]string) ([]Entry, error) {
 	if err != nil {
 		return nil, err
 	}
-	secs := parse(lines)
+	secs := WithDefaultsMeta(parse(lines)) // the file lists the options of the mod version that last wrote it
 	out := make([]Entry, 0, len(kvs))
 	for _, kv := range kvs {
 		var e *Entry
@@ -186,14 +190,11 @@ func SetMany(path string, kvs [][3]string) ([]Entry, error) {
 func RestoreDefaults(path, section string) (int, error) {
 	writeMu.Lock()
 	defer writeMu.Unlock()
-	secs, err := Read(path)
-	if err != nil {
-		return 0, err
-	}
 	lines, err := readLines(path)
 	if err != nil {
 		return 0, err
 	}
+	secs := WithDefaultsMeta(parse(lines))
 	meta, _ := SettingsMeta()
 	n := 0
 	for _, s := range secs {
@@ -247,12 +248,15 @@ func validate(e Entry, v string) error {
 		}
 	default:
 		if len(e.Options) > 0 {
-			for _, o := range e.Options {
-				if o == v {
-					return nil
+			picked := []string{v}
+			if e.Multi {
+				picked = strings.Split(v, ",")
+			}
+			for _, p := range picked {
+				if !slices.Contains(e.Options, strings.TrimSpace(p)) {
+					return fmt.Errorf("%s must be one of %s", e.Key, strings.Join(e.Options, ", "))
 				}
 			}
-			return fmt.Errorf("%s must be one of %s", e.Key, strings.Join(e.Options, ", "))
 		}
 	}
 	if strings.ContainsAny(v, "\r\n") {

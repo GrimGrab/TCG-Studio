@@ -56,6 +56,7 @@ section() { printf '\n----- %s -----\n\n' "$1"; tr -d '\r' < "$lic/$2"; printf '
   section "SPIRV-Cross (Apache-2.0; inside glsl2hlsl.wasm)" SPIRV-Cross-Apache-2.0.txt
   section "LLVM libc++ and libc++abi (Apache-2.0 with LLVM exceptions; inside glsl2hlsl.wasm)" libcxx-LICENSE.txt
   section "wasi-libc (inside glsl2hlsl.wasm)" wasi-libc-LICENSE.txt
+  section ".NET runtime (MIT, with the notices of what it contains; in the Hit moments page)" DotNet-runtime-LICENSE.txt
   section "CodeMirror, Lezer, style-mod, w3c-keyname, crelt (MIT)" CodeMirror-MIT.txt
   printf '%s' "$texts"
 } > "$out"

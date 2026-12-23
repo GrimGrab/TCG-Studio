@@ -3740,6 +3740,7 @@ export namespace modconfig {
 	    min?: number;
 	    max?: number;
 	    options?: string[];
+	    multi?: boolean;
 	
 	    static createFrom(source: any = {}) {
 	        return new Entry(source);
@@ -3756,6 +3757,7 @@ export namespace modconfig {
 	        this.min = source["min"];
 	        this.max = source["max"];
 	        this.options = source["options"];
+	        this.multi = source["multi"];
 	    }
 	}
 	export class Section {

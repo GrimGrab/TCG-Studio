@@ -17,7 +17,10 @@ namespace TCGCustomCards
         public const string Version = BuildInfo.Version; // from TCG Custom Cards\VERSION
 
         internal static ManualLogSource Log;
-        internal static ConfigEntry<bool> DumpDiagnostics, CustomerDebug;
+        internal static ConfigEntry<bool> DumpDiagnostics, CustomerDebug, PreviewHitMoment;
+        internal static ConfigEntry<bool> HitMoments, ReduceFlashing;
+        internal static ConfigEntry<float> HitPriceGood, HitPriceBig, HitPriceJackpot, HitVolume, HitStrength, HitSpeed;
+        internal static ConfigEntry<Runtime.HitMoments.MomentKind> HitEffectsGood, HitEffectsBig, HitEffectsJackpot;
         internal static ConfigEntry<float> CustomerCrowdRange;
         internal static ConfigEntry<bool> ShowVanillaCards;
         internal static ConfigEntry<bool> ShowVanillaPacks;
@@ -129,6 +132,8 @@ namespace TCGCustomCards
                 "choices are buttons the game leaves free in the binder. Only with EnhancedBinder on.");
             DumpDiagnostics = Config.Bind("Debug", "DumpDiagnostics", false,
                 "Write runtime game data (list sizes, materials, restock entries) to diagnostics.txt once per session after a save loads.");
+            PreviewHitMoment = Config.Bind("Debug", "PreviewHitMoment", false,
+                "Play a hit moment on the first card of every pack you open, whatever it is worth and even with HitMoments off: the effects that are switched on, in turn.");
             CustomerDebug = Config.Bind("Debug", "CustomerDebug", false,
                 "Customers - Personalities on: a live panel beside a customer you keep on screen (ProfileKey) shows what they are doing inside: game or mod state, where they are heading, till and bag, patience timer, pack ripping, mood, theft, kick.");
             ShowVanillaCards = Config.Bind("Content", "ShowVanillaCards", true,
@@ -307,6 +312,37 @@ namespace TCGCustomCards
                 "Pack opening: show the pack with the same picture layout as on the shelf (and in TCG Studio's pack editor), so its " +
                 "back and crimps look as they do on the shelf; it still tears open as usual. Needs TCG Studio to have read the game " +
                 "files once. Off = the game's own opening pack. Applies the next time you open a pack.");
+            HitMoments = Config.Bind("Hit moments", "HitMoments", false,
+                "Big pulls get their own reveal when you open a pack: the card stays hidden while the tension builds, then bursts out. Only for show: odds, cards and values stay the same. Click to go straight to the reveal. Applies to the next pack you open.");
+            HitPriceGood = Config.Bind("Hit moments", "HitPriceGood", 50f, new ConfigDescription(
+                "Cards worth at least this much ($) are a good hit (HitEffectsGood). Applies to the next pack you open.",
+                new AcceptableValueRange<float>(0f, 100000f)));
+            HitEffectsGood = Config.Bind("Hit moments", "HitEffectsGood",
+                Runtime.HitMoments.MomentKind.GoldenBurst | Runtime.HitMoments.MomentKind.Meteor | Runtime.HitMoments.MomentKind.Thunderstrike,
+                "Effects that can play for a good hit, picked at random. None = these cards open as usual. Applies to the next pack you open.");
+            HitPriceBig = Config.Bind("Hit moments", "HitPriceBig", 150f, new ConfigDescription(
+                "Cards worth at least this much ($) are a big hit (HitEffectsBig). Applies to the next pack you open.",
+                new AcceptableValueRange<float>(0f, 100000f)));
+            HitEffectsBig = Config.Bind("Hit moments", "HitEffectsBig",
+                Runtime.HitMoments.MomentKind.Prismatic | Runtime.HitMoments.MomentKind.DeepFreeze | Runtime.HitMoments.MomentKind.Phoenix,
+                "Effects that can play for a big hit, picked at random. None = these cards open as usual. Applies to the next pack you open.");
+            HitPriceJackpot = Config.Bind("Hit moments", "HitPriceJackpot", 300f, new ConfigDescription(
+                "Cards worth at least this much ($) are a jackpot (HitEffectsJackpot). Applies to the next pack you open.",
+                new AcceptableValueRange<float>(0f, 100000f)));
+            HitEffectsJackpot = Config.Bind("Hit moments", "HitEffectsJackpot",
+                Runtime.HitMoments.MomentKind.ShadowReveal | Runtime.HitMoments.MomentKind.Supernova,
+                "Effects that can play for a jackpot, picked at random. None = these cards open as usual. Applies to the next pack you open.");
+            HitVolume = Config.Bind("Hit moments", "HitVolume", 1f, new ConfigDescription(
+                "Loudness of the hit moment sound. 1 = as loud as on TCG Studio's Hit moments page. The game's sound effects slider doesn't lower it, but at 0 it is silent too.",
+                new AcceptableValueRange<float>(0f, 1f)));
+            ReduceFlashing = Config.Bind("Hit moments", "ReduceFlashing", false,
+                "Hit moments without the white flash and the shaking, and with softer light.");
+            HitStrength = Config.Bind("Hit moments", "HitStrength", 1f, new ConfigDescription(
+                "Size of the light, rings and shake (1 = as designed). TCG Studio's Hit moments page shows the difference.",
+                new AcceptableValueRange<float>(0.5f, 1.5f)));
+            HitSpeed = Config.Bind("Hit moments", "HitSpeed", 1f, new ConfigDescription(
+                "How fast hit moments play (1 = as designed). Applies to the next pack you open.",
+                new AcceptableValueRange<float>(0.5f, 2f)));
             const string signText = "Visuals - Shop sign text";
             ShopSignFont = Config.Bind(signText, "ShopSignFont", "",
                 "Font of the shop name on the sign: a .ttf/.otf file name in the active setup's Game look folder (TCG Studio's Game look page " +
@@ -509,6 +545,7 @@ namespace TCGCustomCards
             Runtime.Customers.Cast.Init(StudioPaths.Setup);
             Runtime.Employees.EmployeeLife.Init();
             Runtime.CustomCleansers.Init();
+            Runtime.HitMoments.Moments.Init();
             Runtime.Clothes.Wardrobe.Init(StudioPaths.Setup);
 
             _harmony = new Harmony(Guid);

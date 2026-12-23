@@ -34,6 +34,8 @@ go.work.sum
 studio/build/bin/
 studio/frontend/dist/
 studio/frontend/package.json.md5
+# Built from studio/moments by npm run build / dev
+studio/frontend/public/moments/
 # Installer payload is filled by tools/package.ps1; only its README is committed.
 studio/internal/installer/payload/*
 !studio/internal/installer/payload/README.txt

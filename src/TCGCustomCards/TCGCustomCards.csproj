@@ -28,6 +28,7 @@
     <Reference Include="UnityEngine"><HintPath>$(ManagedPath)\UnityEngine.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="UnityEngine.CoreModule"><HintPath>$(ManagedPath)\UnityEngine.CoreModule.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="UnityEngine.UI"><HintPath>$(ManagedPath)\UnityEngine.UI.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityEngine.ParticleSystemModule"><HintPath>$(ManagedPath)\UnityEngine.ParticleSystemModule.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="UnityEngine.AudioModule"><HintPath>$(ManagedPath)\UnityEngine.AudioModule.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="UnityEngine.UIModule"><HintPath>$(ManagedPath)\UnityEngine.UIModule.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="UnityEngine.TextRenderingModule"><HintPath>$(ManagedPath)\UnityEngine.TextRenderingModule.dll</HintPath><Private>false</Private></Reference>
@@ -52,6 +53,7 @@
   <!-- Customer traits and lines: one file shared with TCG Studio (Customers page). -->
   <ItemGroup>
     <EmbeddedResource Include="..\..\studio\frontend\src\assets\talk\letters.wav" LogicalName="TCGCustomCards.talk-letters.wav" />
+    <EmbeddedResource Include="..\..\studio\frontend\src\assets\moments\*.*" LogicalName="TCGCustomCards.moment.%(Filename)%(Extension)" />
     <EmbeddedResource Include="..\..\studio\internal\customers\defaults.json" LogicalName="TCGCustomCards.customer-defaults.json" />
     <EmbeddedResource Include="..\..\studio\internal\customers\default-animations.json" LogicalName="TCGCustomCards.customer-default-animations.json" />
     <!-- The stock card shaders (holo foils): made by `go run ./cmd/stockshaders` in studio\. -->

@@ -184,7 +184,7 @@ func entryBlocks(b []byte) []entryBlock {
 // the file. Values stay the file's; entries the defaults don't know keep the file's metadata.
 func WithDefaultsMeta(secs []Section) []Section {
 	meta := map[string]Entry{}
-	for _, s := range parse(strings.Split(strings.ReplaceAll(string(defaultsCfg), "\r\n", "\n"), "\n")) {
+	for _, s := range Defaults() {
 		for _, e := range s.Entries {
 			meta[s.Name+"/"+e.Key] = e
 		}
@@ -193,11 +193,16 @@ func WithDefaultsMeta(secs []Section) []Section {
 		for ei := range secs[si].Entries {
 			e := &secs[si].Entries[ei]
 			if d, ok := meta[secs[si].Name+"/"+e.Key]; ok && d.Type == e.Type {
-				e.Description, e.Default, e.Options, e.Min, e.Max = d.Description, d.Default, d.Options, d.Min, d.Max
+				e.Description, e.Default, e.Options, e.Multi, e.Min, e.Max = d.Description, d.Default, d.Options, d.Multi, d.Min, d.Max
 			}
 		}
 	}
 	return secs
+}
+
+// Defaults is every setting at its built-in default.
+func Defaults() []Section {
+	return parse(strings.Split(strings.ReplaceAll(string(defaultsCfg), "\r\n", "\n"), "\n"))
 }
 
 func entryCount(b []byte) int {

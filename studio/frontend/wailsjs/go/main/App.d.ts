@@ -18,6 +18,7 @@ import {art} from '../models';
 import {forge} from '../models';
 import {gamify} from '../models';
 import {share} from '../models';
+import {modconfig} from '../models';
 import {customers} from '../models';
 import {installer} from '../models';
 import {cardshader} from '../models';
@@ -214,6 +215,8 @@ export function LoadProject(arg1:string):Promise<project.Project>;
 export function LoadShadersPage():Promise<main.ShadersPage>;
 
 export function LocateGame():Promise<game.Status>;
+
+export function ModSettingDefaults():Promise<Array<modconfig.Section>>;
 
 export function ModSettings():Promise<main.ModSettingsView>;
 

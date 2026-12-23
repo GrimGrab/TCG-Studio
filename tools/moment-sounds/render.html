@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<!-- Makes the hit moments' sounds (all of it from code, nothing to license). Run render.py: it opens this page in Edge without a window and
+     saves the recordings that TCG Studio's Hit moments page and the mod both play. When things happen comes from moments.json. -->
+<meta charset="utf-8"><script>
+const TAIL = 2.7, LONGER = { shadow: 4.8, vault: 4.8, smith: 4.6, stars: 5, climb: 4.8, mana: 4.8 }, RATE = 44100;
+let seed = 7;
+const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+
+// A big hall for the sounds that ring on after the hit: both = heard straight and through the hall.
+function inHall(ac, dry, tone, own) {
+  const dice = () => (own = (own * 16807) % 2147483647) / 2147483647; // its own dice: the other sounds stay as they are
+  const hall = ac.createConvolver(), wet = ac.createGain(), both = ac.createGain(), echo = ac.createBuffer(1, 3.6 * RATE, RATE), e = echo.getChannelData(0);
+  for (let i = 0, low = 0; i < e.length; i++) { const q = i / RATE; low += (dice() * 2 - 1 - low) * (0.25 + 0.55 * Math.exp(-q * 1.6)); e[i] = low * Math.exp(-q * 1.9) * Math.min(1, q / 0.012); }
+  hall.buffer = echo;
+  wet.gain.value = 0.9;
+  both.connect(dry);
+  both.connect(hall).connect(wet).connect(dry);
+  const ring = (type, from, to, start, length, loud, attack) => tone(type, from, to, start, length, loud, attack, both);
+  // A choir of voices and brass, opening up to a brightness of open.
+  const swell = (notes, start, length, loud, attack, open) => {
+    const bright = ac.createBiquadFilter(), v = ac.createGain();
+    bright.type = 'lowpass';
+    bright.Q.value = 1.2;
+    bright.frequency.setValueAtTime(260, start);
+    bright.frequency.exponentialRampToValueAtTime(open, start + attack + 0.25);
+    bright.frequency.exponentialRampToValueAtTime(open * 0.4, start + length);
+    v.gain.setValueAtTime(0.0001, start);
+    v.gain.exponentialRampToValueAtTime(loud, start + attack);
+    v.gain.setValueAtTime(loud, start + length * 0.55);
+    v.gain.exponentialRampToValueAtTime(0.0001, start + length);
+    bright.connect(v).connect(both);
+    for (const f of notes) for (const cents of [-11, -4, 5, 12]) { // four slightly different voices to a note
+      const o = ac.createOscillator(), wave = ac.createOscillator(), depth = ac.createGain();
+      o.type = 'sawtooth';
+      o.frequency.value = f;
+      o.detune.value = cents;
+      wave.frequency.value = 4.6 + dice();
+      depth.gain.setValueAtTime(0, start);
+      depth.gain.linearRampToValueAtTime(9, start + length * 0.5);
+      wave.connect(depth).connect(o.detune);
+      o.connect(bright);
+      for (const x of [o, wave]) { x.start(start); x.stop(start + length + 0.02); }
+    }
+  };
+  return { dice, both, ring, swell };
+}
+
+// The moments with a sound all of their own; gold's is in render().
+const OWN = {
+  shadow({ ac, dry, tone, rush, hit, beats }) {
+    const { dice, both, ring, swell } = inHall(ac, dry, tone, 11);
+    for (const b of beats) {
+      tone('sine', 85, 38, b, 0.34, 1);
+      tone('sine', 70, 34, b + 0.16, 0.28, 0.6);
+    }
+    rush(120, 500, 0.3, 2.4, 0.25, true);
+
+    // The reveal rings in the hall (nothing before it does: the silence stays silent).
+    // The dark breaks: a deep hit that keeps falling, a crack, glass flying and raining down.
+    tone('sine', 190, 41, hit, 0.5, 1.3);
+    tone('sine', 55, 27.5, hit + 0.02, 2.6, 0.75, 0.03);
+    ring('triangle', 110, 40, hit, 0.6, 0.5);
+    for (let i = 0; i < 4; i++) rush(7800 - i * 1300, 1400, hit + i * 0.018, 0.14 + i * 0.05, 1, false, both);
+    rush(3200, 260, hit, 1.6, 0.8, false, both);
+    for (let i = 0; i < 90; i++) { const q = dice() ** 2, f = 1700 + 6500 * dice(); ring('sine', f, f * 0.985, hit + 0.02 + 2.2 * q, 0.1 + 0.4 * dice(), 0.13 * (1 - 0.7 * q), 0.002); }
+
+    // Each chord brighter than the one before: A minor, F, then A major.
+    swell([55, 110, 164.8, 220, 329.6], hit, 1.15, 0.085, 0.015, 3200);
+    swell([220, 261.6, 329.6, 440], hit + 0.05, 1.1, 0.045, 0.25, 4200);
+    swell([87.3, 174.6, 261.6, 349.2, 440, 523.3], hit + 0.85, 1.05, 0.06, 0.12, 4600);
+    swell([55, 110, 220, 329.6, 440, 554.4, 659.3, 880], hit + 1.6, 2.7, 0.07, 0.16, 7500);
+    tone('sine', 110, 55, hit + 1.6, 1.3, 0.7, 0.02); // the last chord lands
+
+    // Light running upwards into that chord, and glittering over it.
+    [440, 523.3, 659.3, 880, 1046.5, 1318.5, 1396.9, 1760, 2093, 2637].forEach((f, i) => { ring('triangle', f, f, hit + 0.3 + i * 0.13, 0.7, 0.1); ring('sine', f * 2, f * 2, hit + 0.3 + i * 0.13, 0.5, 0.05); });
+    rush(900, 9000, hit + 0.75, 0.85, 0.35, true, both);
+    [1760, 2217, 2637, 3520, 4435].forEach((f, i) => { ring('sine', f, f, hit + 1.6 + i * 0.07, 2, 0.12); ring('sine', f * 2.76, f * 2.76, hit + 1.6 + i * 0.07, 0.6, 0.03); });
+    for (let i = 0; i < 40; i++) { const f = [1760, 2217, 2637, 3520, 4435, 5274][Math.floor(dice() * 6)]; ring('sine', f, f, hit + 1.8 + 2 * dice(), 0.35, 0.035, 0.01); }
+  },
+  prism({ tone, rush, bells, hit }) {
+    for (let k = 1; k <= 9; k++) { // a glass note each time the card passes edge-on, faster and faster
+      const t = hit * ((k - 0.5) / 9) ** (1 / 2.4), f = 523 * 2 ** ([0, 2, 4, 7, 9, 12, 14, 16, 19][k - 1] / 12);
+      tone('sine', f, f, t, 0.5, 0.28);
+      tone('sine', f * 2.76, f * 2.76, t, 0.2, 0.09);
+      rush(2500, 7000, t, 0.12, 0.25, false);
+    }
+    tone('sine', 262, 1046, 0, hit, 0.12, hit * 0.9);
+    tone('sine', 150, 45, hit, 0.7, 0.9);
+    rush(7000, 3500, hit, 1.8, 0.5, false);
+    for (const f of [523, 659, 784, 988, 1175]) { tone('triangle', f, f, hit, 2.3, 0.14, 0.01); tone('sine', f * 2.005, f * 2.005, hit, 2, 0.06, 0.02); }
+    bells([2093, 2637, 3136, 3951, 4699, 5274], hit + 0.1, 0.06, 0.1);
+  },
+  meteor({ tone, rush, hit }) {
+    tone('sine', 1900, 260, 0, hit, 0.35, hit * 0.8);
+    tone('sawtooth', 950, 130, 0, hit, 0.08, hit * 0.85);
+    rush(180, 1400, 0, hit, 1.1, true);
+    tone('sine', 130, 24, hit, 2, 1.6);
+    tone('triangle', 75, 30, hit, 1, 1.2);
+    rush(1800, 160, hit, 2.2, 2.2, false);
+    for (let i = 0; i < 26; i++) { const t = hit + 0.25 + 1.7 * random() ** 1.5; rush(300 + 900 * random(), 150, t, 0.09, 0.7 * (1 - (t - hit) / 2.4), false); } // rubble
+    for (const f of [98, 146.8, 196, 293.7]) tone('sawtooth', f, f, hit + 0.02, 1.8, 0.09, 0.02);
+  },
+  storm({ tone, rush, bells, hit, beats }) {
+    const crack = (t, loud) => {
+      for (let i = 0; i < 5; i++) rush(7500 - i * 900, 900, t + i * 0.022 * (1 + random()), 0.09 + i * 0.03, 1.6 * loud, false);
+      rush(420, 70, t + 0.05, 1.5, 1.8 * loud, false);
+    };
+    beats.forEach((t, i) => crack(t, 0.3 + i * 0.12));
+    tone('sawtooth', 55, 110, 0, hit, 0.12, hit * 0.95);
+    crack(hit, 1.3);
+    tone('sine', 150, 28, hit, 1.6, 1.4);
+    for (let i = 0; i < 16; i++) { const t = hit + 0.2 + 2 * random(); tone('square', 90 + 60 * random(), 60, t, 0.05 + 0.06 * random(), 0.13); rush(5000, 3000, t, 0.05, 0.35, false); } // the crackle after
+    for (const f of [146.8, 220, 293.7, 440]) tone('sawtooth', f, f, hit, 1.5, 0.08, 0.01);
+    bells([1175, 1760, 2349], hit + 0.3, 0.1, 0.08);
+  },
+  freeze({ tone, rush, bells, hit, beats }) {
+    rush(900, 2200, 0, hit, 0.18, true); // wind
+    for (let i = 0; i < 30; i++) { const t = 1.05 * (i / 30) + 0.03 * random(), f = 2400 + 3200 * random(); tone('sine', f, f * 0.92, t, 0.07, 0.1); } // ice growing
+    beats.forEach((t, i) => {
+      for (let k = 0; k < 4; k++) rush(5200 - k * 700, 1500, t + k * 0.025, 0.07, 1 + i * 0.3, false);
+      tone('triangle', 420 - i * 60, 130, t, 0.14, 0.5 + i * 0.15);
+    });
+    tone('sine', 140, 34, hit, 1, 1.1);
+    rush(8000, 2500, hit, 0.9, 1.7, false);
+    for (let i = 0; i < 48; i++) { const t = hit + 1.5 * random() ** 2, f = 1900 + 5200 * random(); tone('sine', f, f, t, 0.12 + 0.35 * random(), 0.1); } // falling pieces
+    for (const f of [329.6, 493.9, 659.3, 987.8]) tone('triangle', f, f, hit + 0.02, 2.4, 0.13, 0.03);
+    bells([1319, 1976, 2637, 3951], hit + 0.35, 0.13, 0.1);
+  },
+  phoenix({ tone, rush, bells, hit }) {
+    rush(140, 1100, 0, hit, 1.5, true);
+    for (let i = 0; i < 34; i++) { const t = hit * random() ** 0.6; rush(2600 + 1500 * random(), 1200, t, 0.03, 0.25 + 0.5 * (t / hit), false); } // crackling
+    tone('sawtooth', 73.4, 146.8, 0, hit, 0.14, hit * 0.95);
+    tone('sine', 140, 32, hit, 1.5, 1.3);
+    rush(350, 2600, hit, 0.35, 1.3, true); // the wings open
+    rush(2600, 300, hit + 0.3, 1.6, 1.2, false);
+    tone('sine', 1100, 2350, hit + 0.08, 0.32, 0.22, 0.1); // its cry
+    tone('sine', 2350, 1250, hit + 0.38, 0.75, 0.22, 0.02);
+    tone('triangle', 2358, 1240, hit + 0.38, 0.75, 0.08, 0.02);
+    for (const f of [146.8, 220, 293.7, 370, 440, 587.3]) tone('sawtooth', f, f, hit, 2.3, 0.085, 0.08);
+    bells([1175, 1480, 1760, 2349], hit + 0.5, 0.11, 0.09);
+  },
+  nova({ tone, rush, bells, hit }) {
+    tone('sine', 520, 34, 0.1, 2.55, 0.7, 2); // everything goes down the hole
+    tone('sawtooth', 260, 27, 0.1, 2.55, 0.12, 2);
+    rush(2600, 90, 0, 2.6, 1.3, true);
+    tone('sine', 2349, 2349, 2.72, 0.42, 0.07, 0.05); // the one light left
+    tone('sine', 110, 20, hit, 2.6, 1.8);
+    tone('triangle', 62, 26, hit, 1.6, 1.3);
+    rush(6000, 200, hit, 2.6, 2, false);
+    rush(300, 5000, hit + 0.3, 2.2, 0.25, false);
+    for (const f of [65.4, 130.8, 196, 261.6, 329.6, 392, 493.9, 587.3]) { tone('sawtooth', f, f, hit, 2.6, 0.075, 0.03); tone('triangle', f * 2.004, f * 2.004, hit, 2.6, 0.05, 0.2); }
+    bells([1568, 1976, 2349, 2637, 3136, 3951, 4699], hit + 0.3, 0.12, 0.1);
+  },
+  portal({ tone, rush, bells, hit }) {
+    tone('sawtooth', 65, 130, 0, hit, 0.08, 0.3);
+    for (let n = 0; n < 6; n++) { // through the portal, faster and faster
+      const t = hit * ((n + 0.5) / 6) ** (1 / 2.2), l = Math.max(0.12, 0.42 - n * 0.06);
+      tone('sine', 240 + n * 70, 1100 + n * 190, t - l * 0.4, l * 0.5, 0.3, 0.03);
+      tone('sine', 1100 + n * 190, 200 + n * 60, t + l * 0.1, l * 0.7, 0.3, 0.01);
+      rush(700 + n * 250, 3200, t - l * 0.4, l, 0.7 + n * 0.12, false);
+    }
+    rush(300, 2500, 0, hit, 0.6, true);
+    tone('sine', 160, 30, hit, 1.3, 1.4);
+    tone('square', 1500, 90, hit, 0.35, 0.18);
+    rush(4500, 500, hit, 1.5, 1.3, false);
+    for (const f of [130.8, 196, 261.6, 329.6, 493.9]) { tone('sawtooth', f, f, hit, 1.8, 0.08, 0.01); tone('triangle', f * 2.01, f * 2.01, hit, 2.2, 0.06, 0.05); }
+    bells([988, 1318, 1568, 1976, 2637], hit + 0.25, 0.09, 0.11);
+  },
+  tide({ tone, rush, bells, hit }) {
+    rush(90, 700, 0, hit, 2, true);
+    rush(1500, 3500, 0.2, hit - 0.45, 0.5, true); // the crest
+    tone('sine', 45, 80, 0, hit, 0.7, hit * 0.8);
+    for (let i = 0; i < 16; i++) { const f = 300 + 500 * random(); tone('sine', f, f * 1.9, 1.35 + 0.6 * random(), 0.07, 0.16); } // under water
+    tone('sine', 120, 26, hit, 1.8, 1.4);
+    rush(2600, 350, hit, 2.5, 2.2, false);
+    rush(7000, 2500, hit, 1.4, 0.9, false);
+    for (let i = 0; i < 44; i++) { const t = hit + 0.35 + 2.1 * random(), f = 700 + 1900 * random(); tone('sine', f, f * 1.7, t, 0.05, 0.13); } // drops
+    for (const f of [98, 146.8, 220, 293.7, 370]) tone('triangle', f, f, hit, 2.5, 0.16, 0.12);
+    bells([1175, 1480, 1760, 2217], hit + 0.45, 0.14, 0.08);
+  },
+  clock({ tone, rush, bells, hit, beats }) {
+    const [stop] = beats;
+    for (let k = 1; k <= 28; k++) { // the hands
+      const t = stop * (k / 28) ** (1 / 2.4) - 0.01, f = k % 2 ? 2100 : 1500;
+      tone('square', f, f * 0.8, t, 0.03, 0.22);
+      tone('sine', f * 0.4, f * 0.3, t, 0.05, 0.4);
+    }
+    tone('sawtooth', 82, 330, 0, stop, 0.1, stop * 0.95);
+    rush(400, 5000, 0.4, stop - 0.4, 0.4, true);
+    tone('sine', 700, 60, stop, 0.4, 0.5); // everything stops
+    const gong = (t, loud) => { for (const [k, l] of [[1, 2.6], [2, 2.2], [2.41, 1.8], [3, 1.5], [4.23, 1.1], [5.43, 0.8]]) tone('sine', 164.8 * k, 164.8 * k, t, l, loud / k ** 0.6, 0.004); };
+    gong(hit, 0.55);
+    tone('sine', 140, 30, hit, 1.4, 1.3);
+    rush(6000, 700, hit, 1.6, 1.1, false);
+    gong(hit + 1, 0.2);
+    bells([1318, 1661, 1976, 2637, 3322], hit + 0.2, 0.1, 0.1);
+  },
+  blossom({ tone, rush, bells, hit }) {
+    [392, 440, 523, 587, 659, 784, 880, 1046, 1174, 1318, 1568, 1760].forEach((f, i) => { // a harp
+      const t = 0.05 + (hit - 0.3) * (i / 12) ** 0.8;
+      tone('triangle', f, f, t, 0.9, 0.24);
+      tone('sine', f * 2, f * 2, t, 0.45, 0.1);
+    });
+    for (const f of [196, 293.7]) tone('triangle', f, f, 0, hit + 0.1, 0.14, hit * 0.9);
+    rush(1200, 5000, 0.3, hit - 0.3, 0.3, true);
+    tone('sine', 130, 42, hit, 1.1, 0.9);
+    rush(4200, 1200, hit, 1.5, 0.7, false);
+    for (const f of [196, 246.9, 293.7, 392, 493.9, 587.3, 784]) { tone('triangle', f, f, hit, 2.6, 0.14, 0.06); tone('sawtooth', f * 1.003, f * 1.003, hit, 2.2, 0.025, 0.2); }
+    bells([1568, 1976, 2349, 2637, 3136, 3951, 4699], hit + 0.15, 0.1, 0.11);
+  },
+  decrypt({ tone, rush, bells, hit }) {
+    for (let i = 0; i < 34; i++) { const t = (hit - 0.06) * (i / 34) ** 0.75, f = 220 * 2 ** Math.floor(random() * 4) * [1, 1.2, 1.5, 1.78][Math.floor(random() * 4)]; tone('square', f, f, t, 0.045, 0.08 + 0.1 * (i / 34)); }
+    tone('sawtooth', 55, 220, 0, hit, 0.12, hit * 0.95);
+    for (let i = 0; i < 9; i++) rush(1500 + i * 500, 6000, hit * ((i + 0.5) / 9) ** (1 / 1.8), 0.09, 0.4, false); // the reader turns round
+    tone('square', 2400, 60, hit, 0.3, 0.3);
+    tone('sine', 150, 32, hit, 1.1, 1.3);
+    rush(6500, 900, hit, 0.9, 1.1, false);
+    for (let i = 0; i < 20; i++) { const f = 500 + 3500 * random(); tone('square', f, f, hit + 0.05 + 0.6 * random(), 0.03, 0.09); }
+    [[880, 0.3], [1318.5, 0.43]].forEach(([f, d]) => { tone('square', f, f, hit + d, 0.35, 0.12); tone('sine', f * 2, f * 2, hit + d, 1, 0.12); }); // cracked
+    for (const f of [110, 164.8, 220, 329.6, 440]) tone('sawtooth', f, f, hit, 1.9, 0.08, 0.01);
+  },
+  blades({ tone, rush, bells, hit, beats, quiet }) {
+    const cut = (t, loud, f) => {
+      rush(2500, 9500, t - 0.05, 0.13, 1.3 * loud, false);
+      for (const k of [1, 1.51, 2.32]) tone('sine', f * k, f * k * 0.995, t, 0.5, (0.17 * loud) / k);
+    };
+    beats.forEach((t, i) => cut(t, 0.7 + i * 0.05, 2300 + ((i * 370) % 1100)));
+    tone('sine', 60, 48, 0, 1.5, 0.3, 0.8);
+    rush(3000, 6500, quiet - 0.14, 0.13, 0.35, true); // back into the sheath
+    tone('triangle', 1900, 900, quiet, 0.07, 0.7);
+    tone('sine', 4200, 4200, quiet, 0.25, 0.12);
+    for (let i = 0; i < 5; i++) cut(hit + i * 0.035, 0.9, 2000 + i * 430);
+    tone('sine', 180, 28, hit, 1.5, 1.5);
+    rush(4500, 350, hit, 1.6, 1.5, false);
+    for (const f of [92.5, 138.6, 185, 277.2, 370]) tone('sawtooth', f, f, hit, 1.9, 0.09, 0.01);
+    bells([1480, 1865, 2217, 2960], hit + 0.35, 0.1, 0.09);
+  },
+  summon({ tone, rush, bells, hit }) {
+    for (const f of [65.4, 98, 130.8, 155.6, 196]) { tone('triangle', f, f, 0, hit + 0.1, 0.16, hit * 0.9); tone('sawtooth', f * 2.003, f * 2.003, 0.5, hit - 0.4, 0.025, hit * 0.6); } // a choir
+    for (let i = 0; i < 12; i++) { const f = 1046 * 2 ** ([0, 3, 7, 10][i % 4] / 12); tone('sine', f, f, 0.08 + i * 0.105, 0.35, 0.12); } // the signs light up
+    rush(200, 3500, 0.95, hit - 0.95, 0.9, true);
+    tone('sine', 110, 440, 1.05, hit - 1.05, 0.3, 1);
+    tone('sine', 140, 26, hit, 2, 1.5);
+    rush(5000, 300, hit, 2, 1.5, false);
+    for (const f of [130.8, 196, 261.6, 311.1, 392, 523.3, 784]) { tone('sawtooth', f, f, hit, 2.4, 0.07, 0.03); tone('triangle', f * 1.004, f * 1.004, hit, 2.6, 0.07, 0.15); }
+    bells([1046, 1244, 1568, 2093, 2489, 3136], hit + 0.3, 0.13, 0.1);
+  },
+  fireworks({ tone, rush, bells, hit, beats }) {
+    const pop = (t, loud) => {
+      tone('sine', 190, 40, t, 0.4, 0.9 * loud);
+      rush(3200, 500, t, 0.5, 1.2 * loud, false);
+      for (let i = 0; i < 9; i++) rush(5500, 3500, t + 0.25 + 0.6 * random(), 0.03, 0.4 * loud, false);
+    };
+    beats.forEach((t, i) => { tone('sine', 700 + i * 90, 2300 + i * 130, t, 0.48, 0.1, 0.1); pop(t + 0.5, 0.45); });
+    tone('sine', 420, 2900, 1.35, hit - 1.37, 0.24, 0.5); // the big one
+    rush(500, 3000, 1.3, hit - 1.3, 1, true);
+    pop(hit, 1.4);
+    tone('sine', 150, 24, hit, 2, 1.6);
+    rush(5000, 250, hit, 2, 1.8, false);
+    for (let i = 0; i < 70; i++) rush(6500, 3500, hit + 0.25 + 1.6 * random() ** 1.3, 0.025, 0.2 + 0.6 * random(), false); // crackle
+    beats.forEach((t) => pop(hit + 0.45 + t * 0.9, 0.35));
+    for (const f of [146.8, 220, 293.7, 370, 440, 587.3]) tone('sawtooth', f, f, hit, 2, 0.075, 0.02);
+    bells([1175, 1480, 1760, 2349, 2960], hit + 0.3, 0.1, 0.1);
+  },
+  dragon({ tone, rush, bells, hit }) {
+    const drum = (t, loud) => { tone('sine', 150, 48, t, 0.4, loud); rush(700, 200, t, 0.1, 0.6 * loud, false); };
+    [0.15, 0.7, 1.15, 1.5, 1.78, 2, 2.17, 2.29].forEach((t, i) => drum(t, 0.6 + i * 0.07));
+    for (const f of [48, 50.5, 72]) tone('sawtooth', f, f * 1.7, 0, hit, 0.13, hit * 0.85); // its growl
+    rush(160, 900, 0, hit, 1.1, true);
+    for (const t of [0.95, 1.55, 1.95]) rush(500, 2200, t, 0.35, 0.5, false); // it flies past
+    tone('sine', 150, 26, hit, 1.8, 1.5);
+    for (const f of [150, 161, 224, 301]) { tone('sawtooth', f * 0.8, f * 1.35, hit, 0.3, 0.16, 0.05); tone('sawtooth', f * 1.35, f * 0.5, hit + 0.28, 1.3, 0.16, 0.01); } // the roar
+    rush(500, 1500, hit, 0.35, 1.2, true);
+    rush(1500, 280, hit + 0.33, 1.4, 1.3, false);
+    drum(hit + 0.5, 0.7); drum(hit + 0.75, 0.8); drum(hit + 1, 0.9);
+    for (const f of [110, 164.8, 220, 329.6, 440]) tone('sawtooth', f, f, hit + 1, 1.6, 0.07, 0.03);
+    bells([880, 1046, 1318, 1568, 1760], hit + 1.05, 0.09, 0.11);
+  },
+  reels({ tone, rush, bells, hit, beats }) {
+    rush(500, 2400, 0.02, 0.2, 0.5, true); // the lever
+    tone('triangle', 210, 70, 0.24, 0.1, 0.9);
+    beats.forEach((t, i) => { // a reel stops on its seven
+      tone('triangle', 190, 60, t, 0.12, 1);
+      rush(2600, 700, t, 0.05, 0.9, false);
+      for (const f of [784, 987.8, 1174.7]) { tone('square', f * (1 + i * 0.122), f * (1 + i * 0.122), t + 0.02, 0.26, 0.05); tone('sine', f * 2 * (1 + i * 0.122), f * 2 * (1 + i * 0.122), t + 0.02, 0.4, 0.07); }
+    });
+    for (let k = 1; k <= 12; k++) { // a plate goes by
+      const t = hit * 0.94 * (1 - (1 - k / 12) ** (1 / 3)), f = 520 + k * 45;
+      tone('square', f, f * 0.7, t, 0.05, 0.2);
+      tone('triangle', 170, 90, t, 0.07, 0.6);
+    }
+    for (let i = 0; i < 20; i++) { const f = 784 * [1, 1.26, 1.5, 2][i % 4]; tone('square', f, f, i * 0.1, 0.07, 0.03); } // the machine's tune
+    tone('triangle', 130, 55, hit * 0.94, 0.12, 1.1); // it stops
+    tone('sine', 160, 34, hit, 1, 1.2);
+    rush(5000, 1200, hit, 1, 0.8, false);
+    [523, 659, 784, 1046, 784, 1046, 1318, 1568].forEach((f, i) => { tone('square', f, f, hit + i * 0.085, 0.22, 0.12); tone('triangle', f, f, hit + i * 0.085, 0.4, 0.2); });
+    for (const f of [261.6, 329.6, 392, 523.3]) tone('sawtooth', f, f, hit + 0.68, 1.4, 0.07, 0.01);
+    for (let i = 0; i < 60; i++) { const t = hit + 0.2 + 2.2 * random(), f = 3400 + 2600 * random(); tone('sine', f, f, t, 0.12, 0.13); tone('sine', f * 1.48, f * 1.48, t, 0.07, 0.06); } // coins
+  },
+  vault({ ac, dry, tone, rush, hit, beats }) {
+    const { dice, both, ring, swell } = inHall(ac, dry, tone, 23), open = beats[3];
+    tone('sine', 41, 41, 0, hit, 0.35, 0.6); // the room
+    for (let k = 0; k < 34; k++) { // the wheel's ratchet, quickest half-way
+      const q = k / 33, t = 0.25 + (open - 0.35) * (0.5 + Math.asin(2 * q - 1) / Math.PI);
+      ring('square', 1500 + 300 * (k % 2), 700, t, 0.025, 0.09, 0.001);
+      ring('sine', 420, 300, t, 0.05, 0.16, 0.001);
+    }
+    const clunk = (t, loud, f) => { // tons of steel
+      tone('sine', 150, 38, t, 0.45, 1.1 * loud, 0.002);
+      for (const [k, l] of [[1, 0.9], [1.63, 0.7], [2.31, 0.5], [3.77, 0.3], [5.2, 0.2]]) ring('triangle', f * k, f * k * 0.99, t, l, (0.3 * loud) / k ** 0.5, 0.002);
+      rush(2600, 300, t, 0.16, 1.1 * loud, false, both);
+      rush(900, 1900, t - 0.09, 0.09, 0.25 * loud, true, both);
+    };
+    beats.slice(0, 3).forEach((t, i) => clunk(t, 0.6 + i * 0.12, 138 - i * 12));
+    clunk(open, 1.15, 98);
+    rush(5200, 2400, open, 0.7, 0.4, false, both); // air rushing in
+    for (const [f, d] of [[62, 0], [93, 0.04], [187, 0.1]]) ring('sawtooth', f, f * 1.35, open + d, hit - open - d, 0.09, 0.3); // it groans open
+    swell([146.8, 220, 293.7, 370, 440], open + 0.05, hit - open + 0.25, 0.05, hit - open - 0.1, 5200); // the light
+    rush(500, 7000, open, hit - open, 0.4, true, both);
+
+    tone('sine', 170, 36.7, hit, 0.7, 1.3);
+    tone('sine', 73.4, 36.7, hit + 0.02, 2.4, 0.6, 0.03);
+    rush(5200, 400, hit, 1.5, 0.8, false, both);
+    swell([73.4, 146.8, 220, 293.7, 370, 440, 587.3], hit, 1.1, 0.07, 0.015, 6200); // D, G, A, then a high D
+    swell([98, 196, 293.7, 392, 493.9, 587.3], hit + 0.8, 0.75, 0.065, 0.05, 6000);
+    swell([110, 220, 277.2, 440, 554.4, 659.3], hit + 1.25, 0.65, 0.065, 0.05, 6400);
+    swell([73.4, 146.8, 220, 293.7, 440, 587.3, 740, 880], hit + 1.7, 2.8, 0.072, 0.06, 8000);
+    tone('sine', 147, 73.4, hit + 1.7, 1.2, 0.7, 0.01);
+    [[587.3, 0], [587.3, 0.2], [587.3, 0.33], [740, 0.46], [784, 0.8], [987.8, 1.02], [880, 1.25], [1108.7, 1.47], [1174.7, 1.7]].forEach(([f, d]) => { ring('sawtooth', f, f, hit + d, d === 1.7 ? 1.6 : 0.3, 0.06, 0.015); ring('triangle', f, f, hit + d, d === 1.7 ? 1.8 : 0.35, 0.16, 0.01); }); // a fanfare
+    for (let i = 0; i < 150; i++) { // gold pouring out
+      const q = dice() ** 1.6, f = 2600 + 3400 * dice(), t = hit + 0.12 + 3 * q, l = 0.055 * (1 - 0.6 * q);
+      for (const k of [1, 1.47, 2.09]) ring('sine', f * k, f * k, t, 0.07 + 0.16 * dice(), l / k, 0.001);
+    }
+  },
+  smith({ ac, dry, tone, rush, hit, beats }) {
+    const { dice, both, ring, swell } = inHall(ac, dry, tone, 37);
+    rush(130, 260, 0, hit, 0.7, true); // the fire
+    for (let i = 0; i < 46; i++) rush(1800 + 2200 * dice(), 900, hit * dice(), 0.02 + 0.02 * dice(), 0.12 + 0.2 * dice(), false, both);
+    const clang = (t, loud, f, long) => {
+      for (const [k, l] of [[1, 1], [1.52, 0.85], [2.09, 0.7], [2.76, 0.6], [3.93, 0.4], [5.4, 0.3], [6.8, 0.2]]) { ring('sine', f * k, f * k * 0.998, t, l * long, (0.36 * loud) / k ** 0.55, 0.001); ring('sine', f * k * 1.006, f * k * 1.004, t, l * long * 0.8, (0.16 * loud) / k ** 0.55, 0.001); }
+      tone('sine', 190, 45, t, 0.3, loud, 0.002);
+      rush(7000, 2500, t, 0.09, 1.1 * loud, false, both);
+      for (let i = 0; i < 12; i++) rush(6000, 3500, t + 0.04 + 0.5 * dice(), 0.02, 0.22 * loud, false, both); // sparks
+    };
+    beats.forEach((t, i) => { rush(300, 1500, t - 0.2, 0.19, 0.5, true, both); clang(t, 0.62 + 0.14 * i, 523.3 * [1, 1.122, 1.335][i], 1.3); });
+    swell([82.4, 123.5, 164.8], beats[0], hit - beats[0] + 0.1, 0.05, 1.6, 1500);
+    rush(300, 3200, hit - 0.45, 0.44, 0.9, true, both); // the last one, from high up
+
+    clang(hit, 1.15, 659.3, 2.6);
+    tone('sine', 170, 41.2, hit, 0.7, 1.25);
+    tone('sine', 82.4, 41.2, hit + 0.02, 2.4, 0.65, 0.03);
+    rush(3500, 240, hit, 1.8, 0.8, false, both);
+    rush(5200, 7500, hit + 0.12, 3.2, 0.34, false, both); // steam
+    rush(8000, 5000, hit + 0.12, 2, 0.2, false);
+    swell([82.4, 164.8, 246.9, 329.6, 493.9], hit, 1.1, 0.075, 0.015, 4600); // E without its third, C, D, then E major
+    swell([65.4, 130.8, 196, 261.6, 329.6, 523.3], hit + 0.85, 0.7, 0.068, 0.05, 5000);
+    swell([73.4, 146.8, 220, 293.7, 370, 587.3], hit + 1.3, 0.6, 0.068, 0.05, 5600);
+    swell([82.4, 164.8, 246.9, 329.6, 415.3, 493.9, 659.3, 830.6], hit + 1.7, 2.6, 0.074, 0.07, 7800);
+    [0.85, 1.3, 1.7].forEach((d, i) => { tone('sine', 120, 45, hit + d, 0.5, 0.6 + 0.12 * i, 0.003); rush(900, 200, hit + d, 0.2, 0.45, false, both); }); // drums
+    clang(hit + 1.7, 0.3, 1318.5, 2.4);
+    for (let i = 0; i < 44; i++) rush(2500 + 2500 * dice(), 1200, hit + 0.4 + 3.4 * dice(), 0.025, 0.2 * dice(), false, both); // the fire crackles on
+  },
+  stars({ ac, dry, tone, rush, hit, beats }) {
+    const { dice, both, ring, swell } = inHall(ac, dry, tone, 53);
+    const bell = (f, t, loud, long = 1.6) => { ring('sine', f, f, t, long, loud, 0.003); ring('triangle', f * 2, f * 2, t, long * 0.6, loud * 0.3, 0.003); ring('sine', f * 4.02, f * 4.02, t, long * 0.3, loud * 0.22, 0.002); };
+    swell([65.4, 130.8, 196, 246.9], 0, hit, 0.035, 1.4, 1500); // the night
+    beats.forEach((t, i) => { bell(523.3 * [1, 1.5, 2, 2.5, 2.25, 3, 2.25, 3.75, 4][i], t, 0.3 + 0.012 * i); if ([3, 5, 7].includes(i)) bell(1046.5 * [0, 0, 0, 2.5, 0, 3, 0, 3.75][i], t + 0.07, 0.1); }); // star by star
+    for (const f of [523.3, 784, 1046.5, 1318.5, 1568]) bell(f, beats[8] + 0.2, 0.12); // it is whole
+    ring('sine', 3100, 420, 2.4, hit - 2.4, 0.2, hit - 2.5); // the comet
+    rush(6500, 700, 2.35, hit - 2.36, 0.9, true, both);
+
+    tone('sine', 180, 32.7, hit, 0.8, 1.3);
+    tone('sine', 65.4, 32.7, hit + 0.02, 2.8, 0.65, 0.03);
+    rush(7000, 500, hit, 2.2, 0.8, false, both);
+    for (let i = 0; i < 3; i++) rush(8000 - i * 1500, 2000, hit + i * 0.02, 0.15, 0.7, false, both);
+    swell([65.4, 130.8, 196, 329.6, 493.9, 587.3], hit, 1.25, 0.07, 0.02, 5200); // C with stars in it, A flat, B flat, C
+    swell([103.8, 207.7, 311.1, 392, 523.3, 622.3], hit + 0.95, 0.8, 0.062, 0.1, 5400);
+    swell([116.5, 233.1, 293.7, 349.2, 466.2, 698.5], hit + 1.5, 0.75, 0.062, 0.1, 6000);
+    swell([65.4, 130.8, 196, 261.6, 329.6, 392, 523.3, 784, 1046.5], hit + 2, 2.9, 0.068, 0.12, 8200);
+    tone('sine', 131, 65.4, hit + 2, 1.4, 0.7, 0.02);
+    [523.3, 784, 1046.5, 1318.5, 1568, 1975.5, 2093, 2637, 3136].forEach((f, i) => bell(f, hit + 0.12 + i * 0.075, 0.13)); // the figure's tune again, all at once
+    [1046.5, 1244.5, 1568, 1396.9, 1864.7, 2093].forEach((f, i) => bell(f, hit + [0.95, 1.13, 1.31, 1.5, 1.75, 2][i], 0.17, 2));
+    for (let i = 0; i < 9; i++) { const t = hit + 0.35 + i * 0.37, f = 3000 + 1500 * dice(); ring('sine', f, f * 0.45, t, 0.5, 0.035, 0.06); rush(6000, 3000, t, 0.5, 0.07, false, both); } // shooting stars
+    for (let i = 0; i < 60; i++) { const f = 1046.5 * [2, 2.5, 3, 3.75, 4, 5, 6][Math.floor(dice() * 7)]; ring('sine', f, f, hit + 0.6 + 3.4 * dice(), 0.4, 0.03, 0.005); }
+  },
+  climb({ ac, dry, tone, rush, hit, beats }) {
+    const { dice, both, ring, swell } = inHall(ac, dry, tone, 71);
+    swell([73.4, 110], 0, beats[0] + 0.3, 0.05, 0.3, 700);
+    const chords = [[146.8, 220, 293.7], [174.6, 261.6, 349.2, 440], [196, 293.7, 392, 493.9], [220, 277.2, 440, 554.4, 659.3]]; // D, F, G, A: each step higher and brighter
+    beats.forEach((t, i) => {
+      const loud = 0.55 + 0.17 * i, end = beats[i + 1] ?? hit;
+      rush(500, 3500 + 900 * i, t - 0.22, 0.21, 0.4 * loud, true, both);
+      tone('sine', 150, 42, t, 0.45, 1.15 * loud, 0.002);
+      rush(3800, 500, t, 0.35, 0.9 * loud, false, both);
+      swell(chords[i], t, end - t + 0.18, 0.05 + 0.012 * i, 0.02, 2200 + 1500 * i);
+      const top = chords[i][chords[i].length - 1] * 2;
+      [1, 1.5, 2].forEach((k, n) => { ring('sine', top * k, top * k, t + n * 0.05, 0.8, 0.17 * loud, 0.002); ring('sine', top * k * 2.76, top * k * 2.76, t + n * 0.05, 0.25, 0.05 * loud, 0.002); }); // the gem lights up
+    });
+    const from = beats[3];
+    for (let k = 0; k < 13; k++) { const t = from + (hit - from) * (1 - (1 - k / 13) ** 1.7); tone('sine', 120 + 6 * k, 60, t, 0.09, 0.18 + 0.022 * k, 0.002); rush(1800, 900, t, 0.05, 0.14 + 0.02 * k, false, both); } // a roll
+    ring('sawtooth', 220, 880, from, hit - from, 0.05, hit - from - 0.05);
+    rush(600, 8500, from, hit - from - 0.05, 0.34, true, both); // a short breath before it bursts
+
+    tone('sine', 200, 36.7, hit, 0.75, 1.4);
+    tone('sine', 73.4, 36.7, hit + 0.02, 2.6, 0.7, 0.03);
+    rush(6500, 300, hit, 1.7, 1, false, both);
+    rush(260, 900, hit, 1.2, 0.8, false); // the fire
+    swell([73.4, 146.8, 220, 293.7, 370, 440, 587.3], hit, 0.95, 0.078, 0.012, 7000); // D, B flat, C, D
+    swell([116.5, 233.1, 293.7, 349.2, 466.2, 587.3], hit + 0.75, 0.6, 0.07, 0.04, 6400);
+    swell([130.8, 261.6, 329.6, 392, 523.3, 659.3], hit + 1.12, 0.6, 0.07, 0.04, 7000);
+    swell([73.4, 146.8, 220, 293.7, 370, 440, 587.3, 740, 880], hit + 1.5, 3, 0.076, 0.05, 8600);
+    [0.75, 1.12, 1.5].forEach((d, i) => { tone('sine', 140, 40, hit + d, 0.55, 0.7 + 0.15 * i, 0.002); rush(2600, 400, hit + d, 0.25, 0.4 + 0.1 * i, false, both); });
+    [[880, 0], [1174.7, 0.12], [1480, 0.24], [1760, 0.36], [1174.7, 0.75], [1396.9, 0.87], [1318.5, 1.12], [1568, 1.24], [1760, 1.5], [2349.3, 1.62], [2960, 1.74]].forEach(([f, d]) => { ring('triangle', f, f, hit + d, 1.1, 0.17, 0.004); ring('sine', f * 2.76, f * 2.76, hit + d, 0.4, 0.035, 0.002); });
+    for (let i = 0; i < 55; i++) { const f = 1174.7 * [1, 1.26, 1.5, 2, 2.52, 3][Math.floor(dice() * 6)] * 1.5; ring('sine', f, f, hit + 0.3 + 3.2 * dice(), 0.3, 0.03, 0.004); }
+  },
+  mana({ ac, dry, tone, rush, hit, beats }) {
+    const { dice, both, ring, swell } = inHall(ac, dry, tone, 89);
+    // Each colour comes with its own voice: a bell, water, the deep, fire, wood.
+    const notes = [587.3, 440, 146.8, 329.6, 246.9];
+    beats.forEach((b, i) => {
+      const t = b + 0.35;
+      rush(700, 2800, b, 0.36, 0.32, true, both);
+      tone('sine', 110, 50, t, 0.3, 0.5, 0.003);
+      ring('triangle', notes[i], notes[i], t, 1.1, 0.24, 0.004);
+      if (i === 0) for (const k of [2, 3, 5.4]) ring('sine', notes[0] * k, notes[0] * k, t, 1.2 / k ** 0.4, 0.13, 0.002);
+      if (i === 1) for (let n = 0; n < 5; n++) ring('sine', 420 + 190 * n, 900 + 240 * n, t + n * 0.045, 0.1, 0.17, 0.01);
+      if (i === 2) { ring('sawtooth', 73.4, 69, t, 0.9, 0.16, 0.06); ring('sawtooth', 146.8, 155.6, t, 0.8, 0.07, 0.1); }
+      if (i === 3) { rush(2200, 350, t, 0.6, 1, false, both); for (let n = 0; n < 8; n++) rush(3000, 1500, t + 0.5 * dice(), 0.025, 0.4, false, both); }
+      if (i === 4) for (const [k, d] of [[1, 0], [1.5, 0.07], [2, 0.14]]) ring('sine', 493.9 * k, 480 * k, t + d, 0.22, 0.24, 0.002);
+      swell([notes[i] / 2, notes[i]], t, hit - t + 0.1, 0.022, 0.5, 1700); // and stays
+    });
+    let turn = 0; // they fly round, faster and faster
+    for (let t = 1.35; t < hit - 0.05; t += Math.max(0.05, 0.3 - 0.26 * ((t - 1.35) / (hit - 1.35)) ** 0.8)) { const q = (t - 1.35) / (hit - 1.35), l = 0.34 - 0.2 * q; rush(600 + 1500 * q, 2600 + 3500 * q, t, l, 0.22 + 0.16 * q, false, both); const f = notes[turn++ % 5] * (q > 0.5 ? 4 : 2); ring('sine', f, f, t, 0.3, 0.1 + 0.08 * q, 0.003); }
+    ring('sine', 146.8, 1174.7, 1.6, hit - 1.6, 0.13, hit - 1.7);
+    rush(400, 9000, 1.6, hit - 1.65, 0.32, true, both); // a short breath before it bursts
+
+    tone('sine', 185, 36.7, hit, 0.75, 1.35);
+    tone('sine', 73.4, 36.7, hit + 0.02, 2.6, 0.65, 0.03);
+    rush(7000, 350, hit, 1.8, 0.9, false, both);
+    swell([73.4, 146.8, 220, 293.7, 440, 587.3], hit, 1.1, 0.074, 0.015, 5600); // D open, G, B minor, A, D major
+    swell([98, 196, 246.9, 293.7, 392, 587.3], hit + 0.85, 0.65, 0.064, 0.06, 5400);
+    swell([123.5, 246.9, 293.7, 370, 493.9, 740], hit + 1.25, 0.6, 0.064, 0.06, 5800);
+    swell([110, 220, 277.2, 329.6, 440, 659.3], hit + 1.62, 0.6, 0.066, 0.06, 6400);
+    swell([73.4, 146.8, 220, 293.7, 370, 440, 587.3, 740, 880], hit + 2, 2.7, 0.074, 0.08, 8200);
+    tone('sine', 147, 73.4, hit + 2, 1.3, 0.75, 0.01);
+    [587.3, 740, 880, 1108.7, 1318.5].forEach((f, i) => { for (const d of [0.08, 2.05]) { ring('triangle', f * 2, f * 2, hit + d + i * 0.09, 1.3, 0.15, 0.003); ring('sine', f * 5.5, f * 5.5, hit + d + i * 0.09, 0.4, 0.03, 0.002); } }); // five notes, five colours
+    for (let i = 0; i < 9; i++) rush(900, 2600, hit + 0.5 + i * 0.36, 0.34, 0.1, false, both); // still circling
+    for (let i = 0; i < 50; i++) { const f = 1174.7 * [1, 1.26, 1.5, 2, 2.25, 3][Math.floor(dice() * 6)] * 2; ring('sine', f, f, hit + 0.6 + 3.2 * dice(), 0.35, 0.028, 0.004); }
+  },
+};
+
+async function render({ id, hit, beats, quiet }) {
+  const ac = new OfflineAudioContext(1, Math.round((hit + (LONGER[id] ?? TAIL)) * RATE), RATE);
+  const out = ac.createGain(), limit = ac.createDynamicsCompressor();
+  out.gain.value = 0.5;
+  out.connect(limit);
+  limit.connect(ac.destination);
+  // For a sound with many layers: only the very top is rounded off, so that a boom doesn't push everything else down.
+  const dry = ac.createGain(), round = ac.createWaveShaper();
+  dry.gain.value = 0.5;
+  round.curve = Float32Array.from({ length: 4097 }, (_, i) => Math.tanh((i / 2048 - 1) * 1.6));
+  round.oversample = '4x';
+  dry.connect(round).connect(ac.destination);
+  const noise = ac.createBuffer(1, RATE * 4, RATE), data = noise.getChannelData(0);
+  for (let i = 0; i < data.length; i++) data[i] = random() * 2 - 1;
+  const main = LONGER[id] ? dry : out;
+  const tone = (type, from, to, start, length, loud, attack = 0.005, into = main) => {
+    const o = ac.createOscillator(), e = ac.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(from, start);
+    o.frequency.exponentialRampToValueAtTime(to, start + length);
+    e.gain.setValueAtTime(0.0001, start);
+    e.gain.exponentialRampToValueAtTime(loud, start + attack);
+    e.gain.exponentialRampToValueAtTime(0.0001, start + length);
+    o.connect(e).connect(into);
+    o.start(start);
+    o.stop(start + length + 0.02);
+  };
+  const rush = (from, to, start, length, loud, rising, into = main) => {
+    const n = ac.createBufferSource(), f = ac.createBiquadFilter(), e = ac.createGain();
+    n.buffer = noise;
+    f.type = 'bandpass';
+    f.frequency.setValueAtTime(from, start);
+    f.frequency.exponentialRampToValueAtTime(to, start + length);
+    e.gain.setValueAtTime(rising ? 0.001 : loud, start);
+    e.gain.exponentialRampToValueAtTime(rising ? loud : 0.001, start + length);
+    n.connect(f).connect(e).connect(into);
+    n.start(start);
+    n.stop(start + length);
+  };
+  const bells = (notes, start, gap, loud) => notes.forEach((f, i) => {
+    tone('sine', f, f, start + i * gap, 1.6, loud);
+    tone('sine', f * 2.76, f * 2.76, start + i * gap, 0.5, loud * 0.3);
+  });
+
+  if (id === 'gold') {
+    const length = hit;
+    rush(300, 7000, 0, length, 0.55, true);
+    tone('sawtooth', 110, 880, 0, length, 0.13, length * 0.95);
+  }
+  const boom = hit;
+  const own = OWN[id];
+  if (own) own({ ac, dry, tone, rush, bells, hit, beats, quiet });
+  else {
+    tone('sine', 170, 30, boom, 1.3, 1.3);
+    tone('triangle', 90, 40, boom, 0.5, 0.8);
+    rush(5000, 900, boom, 1.4, 1.1, false);
+    rush(9000, 6000, boom, 2.6, 0.35, false);
+    const chord = [196, 293.7, 392, 493.9, 587.3];
+    for (const f of chord) {
+      tone('sawtooth', f, f, boom, 1.5, 0.09, 0.01);
+      tone('square', f * 2, f * 2, boom, 0.9, 0.03, 0.01);
+    }
+    const notes = [1174, 1568, 1975, 2349, 3136];
+    bells(notes, boom + 0.22, 0.08, 0.13);
+  }
+
+  const d = (await ac.startRendering()).getChannelData(0);
+  let peak = 0;
+  for (const v of d) peak = Math.max(peak, Math.abs(v));
+  const wav = new DataView(new ArrayBuffer(44 + d.length * 2));
+  const text = (p, s) => [...s].forEach((c, i) => wav.setUint8(p + i, c.charCodeAt(0)));
+  text(0, 'RIFF'); wav.setUint32(4, 36 + d.length * 2, true); text(8, 'WAVEfmt '); wav.setUint32(16, 16, true); wav.setUint16(20, 1, true); wav.setUint16(22, 1, true);
+  wav.setUint32(24, RATE, true); wav.setUint32(28, RATE * 2, true); wav.setUint16(32, 2, true); wav.setUint16(34, 16, true); text(36, 'data'); wav.setUint32(40, d.length * 2, true);
+  for (let i = 0; i < d.length; i++) wav.setInt16(44 + i * 2, Math.round((d[i] / peak) * 0.95 * Math.min(1, (d.length - i) / 2205) * 32767), true);
+  let s = '';
+  for (let i = 0; i < wav.byteLength; i++) s += String.fromCharCode(wav.getUint8(i));
+  return `${id} ${peak.toFixed(3)} ${btoa(s)}`;
+}
+(async () => { const r = []; for (const m of await (await fetch('/moments.json')).json()) r.push(await render(m)); return r.join('\n'); })()
+  .catch((e) => 'failed ' + e)
+  .then((body) => fetch('/', { method: 'POST', body }));
+</script>

@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk.WebAssembly">
+
+  <!-- The mod's drawing of the hit moments, for Studio's Hit moments page (frontend/src/lib/momentStage.ts). `npm run build` and
+       `npm run dev` in ../frontend build it into frontend/public/moments. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>Moments</AssemblyName>
+    <LangVersion>latest</LangVersion>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <PublishTrimmed>true</PublishTrimmed>
+    <TrimMode>full</TrimMode>
+    <DebugType>none</DebugType>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <WasmFingerprintAssets>false</WasmFingerprintAssets>
+    <OverrideHtmlAssetPlaceholders>false</OverrideHtmlAssetPlaceholders>
+    <CompressionEnabled>false</CompressionEnabled>
+    <UseSystemResourceKeys>true</UseSystemResourceKeys>
+    <EventSourceSupport>false</EventSourceSupport>
+    <DebuggerSupport>false</DebuggerSupport>
+    <StackTraceSupport>true</StackTraceSupport>
+    <PathMap>$(MSBuildProjectDirectory)=moments</PathMap>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="..\..\src\TCGCustomCards\Runtime\HitMoments\Drawing\*.cs" LinkBase="Drawing" />
+  </ItemGroup>
+
+</Project>

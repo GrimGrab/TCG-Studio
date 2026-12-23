@@ -3,6 +3,17 @@
 What changed in each TCG Studio release (the mod and TCG Studio share one version). Downloads, licenses and checksums are on the
 [releases page](https://github.com/GrimGrab/TCG-Studio/releases).
 
+## v2.8.0 - 2026-12-23
+
+Hit moments: big pulls get their own reveal.
+
+- New: Hit moments. When you open a pack and pull a valuable card, it stays hidden while the tension builds, then bursts out with its own animation and sound. Off by default: turn it on in TCG Studio → Hit moments, or in the F1 menu under Hit moments → HitMoments. Only for show: odds, cards and values stay the same.
+- New: 23 effects, including Golden burst, Meteor, Phoenix, Shadow reveal, Supernova, Dragon, Lucky reels, Vault and Blacksmith. Watch them all on the Hit moments page, with cards from your own sets.
+- New: Three tiers by card value: Good hit ($50), Big hit ($150) and Jackpot ($300). Change the prices and tick which effects each tier can play; with several ticked, one is picked at random.
+- New: Strength, speed and volume sliders, and Reduce flashing for no white flash or shaking and softer light. Click during a reveal to skip straight to the card.
+
+After updating: open Game & mod and click Install / Repair to update the mod in the game.
+
 ## v2.7.2 - 2026-12-18
 
 Card versions from cards.csv in the Image folder import.

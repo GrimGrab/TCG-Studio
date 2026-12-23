@@ -386,6 +386,10 @@ export function LocateGame() {
   return window['go']['main']['App']['LocateGame']();
 }
 
+export function ModSettingDefaults() {
+  return window['go']['main']['App']['ModSettingDefaults']();
+}
+
 export function ModSettings() {
   return window['go']['main']['App']['ModSettings']();
 }

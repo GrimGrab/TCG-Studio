@@ -22,7 +22,7 @@ installs them into the game.
 - **TCG Card Shop Simulator** installed, with **BepInEx 5** in the game folder. The mod compiles against the game's DLLs and
   BepInEx's DLLs. The easiest way to get BepInEx is to run the official TCG Studio once and click **Game & mod → Install / Repair**.
   Or install [BepInEx 5.4.23.x x64](https://github.com/BepInEx/BepInEx/releases) by hand and start the game once.
-- [.NET SDK](https://dotnet.microsoft.com/download) 9 or newer
+- [.NET SDK](https://dotnet.microsoft.com/download) 10 or newer (builds the mod, and the part of it that Studio's Hit moments page runs)
 - [Go](https://go.dev/dl/) 1.26 or newer
 - [Node.js](https://nodejs.org/) 18 or newer (with npm)
 - Wails CLI v2.16:

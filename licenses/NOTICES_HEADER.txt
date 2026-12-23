@@ -50,6 +50,8 @@ WHAT IS INCLUDED IN THE DOWNLOAD
      https://github.com/KhronosGroup/SPIRV-Cross), both unchanged, with the C and C++ runtime libraries they are built
      on: LLVM libc++ and libc++abi (Apache-2.0 with LLVM exceptions, https://llvm.org) and wasi-libc
      (https://github.com/WebAssembly/wasi-libc). Full texts below.
+   - The .NET runtime for WebAssembly (runs the mod's drawing on the Hit moments page), unchanged. MIT, with parts under
+     other licenses. https://github.com/dotnet/runtime. Full texts below.
    - CodeMirror 6 (the shader code editor) with its Lezer parser packages, style-mod, w3c-keyname and crelt, all by
      Marijn Haverbeke and others. MIT. https://codemirror.net
    - Go modules (license in brackets; full texts below):

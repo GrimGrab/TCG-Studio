@@ -75,6 +75,9 @@ func (a *App) ModSettings() (ModSettingsView, error) {
 	return ModSettingsView{Sections: modconfig.WithDefaultsMeta(secs), GameRunning: game.IsRunning(), ShowWhen: meta.ShowWhen, Elsewhere: meta.Elsewhere, Setup: setup}, nil
 }
 
+// ModSettingDefaults is every setting at its default, for a page that shows them without the game or the mod.
+func (a *App) ModSettingDefaults() []modconfig.Section { return modconfig.Defaults() }
+
 // ModSettingChange is one edited value from the Mod settings page.
 type ModSettingChange struct {
 	Section string `json:"section"`

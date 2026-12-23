@@ -4,7 +4,10 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
+    "moments": "node scripts/build-moments.mjs",
+    "predev": "npm run moments",
     "dev": "vite",
+    "prebuild": "npm run moments",
     "build": "vite build",
     "preview": "vite preview",
     "check": "svelte-check --tsconfig ./tsconfig.json",

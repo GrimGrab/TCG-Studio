@@ -30,6 +30,8 @@ var fileRoutes = []fileRoute{
 		}
 		return a.ws().ImagePath(id, r)
 	}},
+	// files the user chose in a dialog (app_dialogs.go)
+	{"picked/", 1, func(a *App, rel string) string { return picked.path(rel) }},
 	{"templates/", 1, func(a *App, rel string) string { return safeJoin(a.templatesDir(), rel) }},
 	{"acctemplates/", 1, func(a *App, rel string) string { return safeJoin(a.templatesDir(), "accessories", rel) }},
 	{"furntemplates/", 1, func(a *App, rel string) string {

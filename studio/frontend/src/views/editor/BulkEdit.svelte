@@ -15,9 +15,9 @@
   async function rotate(turns: number, onlyLandscape: boolean) {
     rotating = true;
     try {
-      const turned = await App.RotateCardImages(project.id, cards.map((c) => c.image).filter(Boolean), turns, onlyLandscape);
+      const turned = await App.RotateCardImages(project.id, cards.filter((c) => !c.animation).map((c) => c.image).filter(Boolean), turns, onlyLandscape);
       const n = Object.keys(turned).length;
-      for (const c of cards) if (turned[c.image]) c.image = turned[c.image]; // new files: the game sees them once the set is saved
+      for (const c of cards) if (!c.animation && turned[c.image]) c.image = turned[c.image]; // new files: the game sees them once the set is saved
       if (n) notify(`Rotated ${n} image(s) — Save to put ${n === 1 ? 'it' : 'them'} in the game.`, 'ok');
       else notify(onlyLandscape ? 'No landscape images among the selected cards.' : 'Nothing to rotate.', 'ok');
     } catch (e) { notify(errText(e), 'error'); }

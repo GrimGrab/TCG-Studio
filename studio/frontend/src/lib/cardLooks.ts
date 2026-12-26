@@ -52,9 +52,9 @@ export const shownImage = (card: any, key: string): string =>
 export const borderFor = (looks: Looks, set: any, card: any, key: string): BorderChoice | null =>
   byId(looks.borders, shownBorder(set, card ?? {}, key || 'Base')) ?? null;
 
-/** The shader drawn on a version's picture (undefined = none); `tried` = a shader previewed instead. */
-export const shaderFor = (looks: Looks, set: any, card: any, key: string, tried = ''): ShaderInfo | undefined =>
-  byId(looks.shaders, tried || shownShader(set, card ?? {}, key || 'Base'));
+/** The shader drawn on a version's picture (undefined = none). */
+export const shaderFor = (looks: Looks, set: any, card: any, key: string): ShaderInfo | undefined =>
+  byId(looks.shaders, shownShader(set, card ?? {}, key || 'Base'));
 
 /**
  * The game's rim of a version's slot for the set's frame template, for a version without a border: a URL, '' (the game
@@ -67,11 +67,11 @@ export function rimFor(looks: Looks, set: any, key: string): string | undefined 
   return f ? (f.file ? templateFile('frame', f.file) : '') : undefined;
 }
 
-/** A shader as BorderPreview draws it on a card's picture, with the card's mask and (ownValues) its own values. */
-export function pictureShader(sh: ShaderInfo | undefined, card: any, projectId: string, imgBust: number, ownValues = true): PictureShader | undefined {
+/** A shader as BorderPreview draws it on a card's picture, with the card's mask and its own values. */
+export function pictureShader(sh: ShaderInfo | undefined, card: any, projectId: string, imgBust: number): PictureShader | undefined {
   if (!sh) return undefined;
   return {
     code: sh.code, params: sh.params, mix: sh.mix, mixStrength: sh.mixStrength, draws: sh.draws,
-    own: ownValues ? card?.shaderParams : undefined, mask: card?.shaderMask ? projectFile(projectId, card.shaderMask, imgBust) : ''
+    own: card?.shaderParams, mask: card?.shaderMask ? projectFile(projectId, card.shaderMask, imgBust) : ''
   };
 }

@@ -13,7 +13,7 @@ describe('fontFile', () => {
 
   it('builds the game and picked-file routes', () => {
     expect(fontFile({ source: 'game', id: 'fonts/ARIAL.ttf' })).toBe('/signtemplates/fonts/ARIAL.ttf');
-    expect(fontFile({ source: 'file', id: '0' })).toBe('/pickedfont/0');
+    expect(fontFile({ source: 'file', id: '0' })).toBe('/picked/0');
     expect(fontFile({ source: '', id: '' })).toBe('');
   });
 });

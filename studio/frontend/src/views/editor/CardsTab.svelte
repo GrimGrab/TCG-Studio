@@ -7,7 +7,7 @@
   import BulkEdit from './BulkEdit.svelte';
   import CardFace from '../CardFace.svelte';
   import { loadLooks, noLooks, nameOf, versionFacts, shownImage, borderFor, shaderFor, rimFor } from '../../lib/cardLooks';
-  import { cardVersions, hasOwnVersions, hasShader, versionsWithArt, ALL_VERSIONS, versionLabel, shownShader, shaderSource, isFullImage } from '../../lib/cardVersions';
+  import { cardVersions, hasOwnVersions, hasShader, versionsWithArt, isAnimated, ALL_VERSIONS, versionLabel, shownShader, shaderSource, isFullImage } from '../../lib/cardVersions';
   import { inPack, ownListPacks, packColour, setInPack } from '../../lib/packPools';
   import { makeStill, stillFor } from '../../lib/shaderStills';
   import Dropdown from '../Dropdown.svelte';
@@ -459,6 +459,7 @@
               {#if c.backImage}<span title="Double-faced card (double-click to see both sides)">⇄</span>{/if}
               {#if hasOwnVersions(c)}<span title="Own versions: {cardVersions(project.set, c).size} of 12 (the set's default doesn't apply)">◧</span>{/if}
               {#if c.versionImages}<span title="{versionsWithArt(c).size} version(s) with their own picture">🖼</span>{/if}
+              {#if isAnimated(c)}<span title="Animated">▶</span>{/if}
               {#if (c.versionShaders || project.set.versionShaders) && hasShader(project.set, c)}<span title="Drawn with a shader">✨</span>{/if}
               {#if meta(c.id).locked}<span title="Price locked">🔒</span>{/if}
             </span>

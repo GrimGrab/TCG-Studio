@@ -183,6 +183,28 @@ namespace TCGCustomCards.Core
                     if (kv.Value == null || (kv.Value.Count != 1 && kv.Value.Count != 2 && kv.Value.Count != 4))
                         errors.Add($"{where}: shaderParams: '{kv.Key}' needs 1, 2 or 4 numbers");
 
+            if (!string.IsNullOrEmpty(c.Animation) && !File.Exists(set.Resolve(c.Animation)))
+            {
+                MissingImage(set, $"{where}: animation not found '{c.Animation}' (the still picture is shown)", ref missing);
+                c.Animation = null;
+            }
+            c.AnimationBySlot = null;
+            foreach (var kv in c.VersionAnimations ?? new Dictionary<string, string>())
+            {
+                if (!TryParseVersion(kv.Key, out int animated))
+                {
+                    errors.Add($"{where}: versionAnimations: unknown version '{kv.Key}' ({VersionNames})");
+                    continue;
+                }
+                string file = kv.Value ?? "";
+                if (file.Length > 0 && !File.Exists(set.Resolve(file)))
+                {
+                    MissingImage(set, $"{where}: {kv.Key} animation not found '{file}' (the still picture is shown)", ref missing);
+                    file = "";
+                }
+                (c.AnimationBySlot ?? (c.AnimationBySlot = new string[12]))[animated] = file;
+            }
+
             c.VersionImageBySlot = null;
             if (c.VersionImages == null) return;
             foreach (var kv in c.VersionImages)

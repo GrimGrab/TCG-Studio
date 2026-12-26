@@ -172,6 +172,16 @@ namespace TCGCustomCards.Core
         /// <summary>Version pictures by slot offset (null entries = main image); null when the card has none. Filled by SetLoader.</summary>
         [JsonIgnore] public string[] VersionImageBySlot;
 
+        /// <summary>
+        /// A moving picture (.tcganim) shown in place of <see cref="Image"/> while the card is near; every version that shows
+        /// the main image plays it. Null after loading when the file is missing.
+        /// </summary>
+        [JsonProperty("animation")] public string Animation;
+        /// <summary>A version's own animation ("Gold_foil" → path); "" = that version stays still.</summary>
+        [JsonProperty("versionAnimations")] public Dictionary<string, string> VersionAnimations;
+        /// <summary>Version animations by slot offset: null = no entry, "" = still. Null when the card has none. Filled by SetLoader.</summary>
+        [JsonIgnore] public string[] AnimationBySlot;
+
         /// <summary>The card's own shader per version ("Gold_foil" → library id); "" = none for that version even when the set has a default.</summary>
         [JsonProperty("versionShaders")] public Dictionary<string, string> VersionShaders;
         /// <summary>Own shader ids by slot offset: null = follow the set, "" = none. Null when the card has no entries. Filled by SetLoader.</summary>

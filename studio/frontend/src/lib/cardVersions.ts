@@ -82,6 +82,47 @@ export function setVersionImage(card: any, key: string, rel: string | undefined)
   card.versionImages = Object.keys(next).length ? next : undefined;
 }
 
+// ---- animations (card "animation" = with the main image, "versionAnimations" = a version's own; '' = that version stays still)
+
+/** A version's own entry: a file, '' (stays still) or undefined (none). Base = the card's main animation. */
+export function ownAnimation(card: any, key: string): string | undefined {
+  return entryOf(card.versionAnimations, key || MAIN_VERSION) ?? ((canonical(key) ?? MAIN_VERSION) === MAIN_VERSION ? card.animation || undefined : undefined);
+}
+/** The animation the game plays on a version ('' = none), picked like the mod's CustomSet.AnimationPath. */
+export function shownAnimation(card: any, key: string): string {
+  const k = canonical(key) ?? MAIN_VERSION;
+  for (const v of k.endsWith('_foil') ? [k, k.slice(0, -5)] : [k]) {
+    const own = entryOf(card.versionAnimations, v);
+    if (own !== undefined) return own;
+    if (versionImage(card, v)) return '';
+  }
+  return card.animation ?? '';
+}
+/**
+ * A version's own art: one picture, or an animation with its first frame as the picture; undefined = none of its own (it
+ * shows the main art again). Base = the card's main art.
+ */
+export function setArt(card: any, key: string, art: { image: string; animation?: string } | undefined) {
+  const k = canonical(key) ?? MAIN_VERSION, main = k === MAIN_VERSION;
+  if (main && art) { card.image = art.image; card.animation = art.animation; }
+  if (!main) setVersionImage(card, k, art?.image);
+  card.versionAnimations = withEntry(card.versionAnimations, k, main ? undefined : art?.animation);
+}
+/** Whether a version has art of its own (always false for Base, which is the main art). */
+export const hasOwnArt = (card: any, key: string): boolean =>
+  (canonical(key) ?? MAIN_VERSION) !== MAIN_VERSION && (!!versionImage(card, key) || ownAnimation(card, key) !== undefined);
+/** What a version shows, in words. */
+export function artLabel(card: any, key: string): string {
+  if (hasOwnArt(card, key)) {
+    if (ownAnimation(card, key)) return 'Own animation';
+    return versionImage(card, key) ? 'Own picture' : 'Main art, still';
+  }
+  const k = canonical(key) ?? MAIN_VERSION;
+  return k.endsWith('_foil') && hasOwnArt(card, k.slice(0, -5)) ? 'Non-foil art' : 'Main art';
+}
+/** Whether any version of the card moves. */
+export const isAnimated = (card: any): boolean => !!card.animation || Object.values(card.versionAnimations ?? {}).some((v) => !!v);
+
 // ---- card shaders (set.json "versionShaders" on the set and on a card; ids of the setup's shaders)
 
 const entryOf = (map: Record<string, string> | undefined, key: string): string | undefined => {

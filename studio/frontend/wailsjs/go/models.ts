@@ -2905,6 +2905,20 @@ export namespace main {
 	        this.icon = source["icon"];
 	    }
 	}
+	export class PickedFile {
+	    id: string;
+	    name: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new PickedFile(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.id = source["id"];
+	        this.name = source["name"];
+	    }
+	}
 	export class PickedProducts {
 	    pack?: importer.SealedProduct;
 	    box?: importer.SealedProduct;
@@ -4694,6 +4708,8 @@ export namespace setfmt {
 	    backImage?: string;
 	    variants?: string[];
 	    versionImages?: Record<string, string>;
+	    animation?: string;
+	    versionAnimations?: Record<string, string>;
 	    versionShaders?: Record<string, string>;
 	    versionBorders?: Record<string, string>;
 	    editionLabel?: EditionLabel;
@@ -4719,6 +4735,8 @@ export namespace setfmt {
 	        this.backImage = source["backImage"];
 	        this.variants = source["variants"];
 	        this.versionImages = source["versionImages"];
+	        this.animation = source["animation"];
+	        this.versionAnimations = source["versionAnimations"];
 	        this.versionShaders = source["versionShaders"];
 	        this.versionBorders = source["versionBorders"];
 	        this.editionLabel = this.convertValues(source["editionLabel"], EditionLabel);

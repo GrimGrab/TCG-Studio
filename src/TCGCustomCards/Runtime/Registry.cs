@@ -48,6 +48,25 @@ namespace TCGCustomCards.Runtime
         public string ImagePath(int pos, ECardBorderType border, bool foil) =>
             VersionImagePath(pos, border, foil) ?? ImagePath(Card(pos));
 
+        /// <summary>
+        /// The animation this version plays while near, or null: its own entry ("" = still); none for a version with its own
+        /// picture; a foil then goes by its border's normal version; else the card's (TCG Studio's lib/cardVersions
+        /// shownAnimation picks the same).
+        /// </summary>
+        public string AnimationPath(int pos, ECardBorderType border, bool foil)
+        {
+            var card = Card(pos);
+            string rel = null;
+            bool settled = false;
+            for (int slot = (int)border + (foil ? CardStore.BordersPerCard : 0); slot >= 0 && !settled; slot -= CardStore.BordersPerCard)
+            {
+                rel = card.AnimationBySlot?[slot];
+                settled = rel != null || !string.IsNullOrEmpty(card.VersionImageBySlot?[slot]);
+            }
+            if (!settled) rel = card.Animation;
+            return string.IsNullOrEmpty(rel) ? null : Def.Resolve(rel);
+        }
+
         /// <summary>Whether any of the card's versions has a picture of its own.</summary>
         public bool HasVersionImages(int pos) => Card(pos).VersionImageBySlot != null;
 

@@ -44,14 +44,14 @@ func Create(dest string) (*Writer, error) {
 // Has reports whether an entry was written already.
 func (w *Writer) Has(name string) bool { return w.names[name] }
 
-// Bytes writes one entry. Images and models are stored as they are (already compressed), everything else deflated.
+// Bytes writes one entry. Images, animations and models are stored as they are (already compressed), everything else deflated.
 func (w *Writer) Bytes(name string, b []byte) error {
 	if w.names[name] {
 		return nil
 	}
 	method := zip.Deflate
 	switch strings.ToLower(path.Ext(name)) {
-	case ".png", ".jpg", ".jpeg", ".webp", ".glb":
+	case ".png", ".jpg", ".jpeg", ".webp", ".glb", ".tcganim":
 		method = zip.Store
 	}
 	out, err := w.zw.CreateHeader(&zip.FileHeader{Name: name, Method: method, Modified: time.Now()})

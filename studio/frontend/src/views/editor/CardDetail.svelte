@@ -12,8 +12,9 @@
   import BorderPreview from '../BorderPreview.svelte';
   import { loadLooks, noLooks, nameOf, versionFacts, shownImage, borderFor, shaderFor, rimFor, pictureShader } from '../../lib/cardLooks';
   import { cardVersions, hasOwnVersions, setVersionImage, versionImage, versionLabel, versionsWithArt, shaderSource, shownShader,
-    ALL_VERSIONS, fallbackImage, shownBorder, isFullImage } from '../../lib/cardVersions';
+    ALL_VERSIONS, setArt, hasOwnArt, artLabel, shownAnimation, shownBorder, isFullImage } from '../../lib/cardVersions';
   import Dropdown from '../Dropdown.svelte';
+  import CardArt from './CardArt.svelte';
   import ChangeCardId from './ChangeCardId.svelte';
   import { renameCard } from '../../lib/cardId';
   import type { Goto } from '../../lib/setNav';
@@ -37,14 +38,11 @@
     }
   }
 
-  const meta = $derived(project.meta?.cards?.[card.id]);
+  // The Image menu works on the version the preview shows ('' = the main art).
+  let cardArt = $state<CardArt>();
+  const artFor = $derived(showAs && showAs !== 'Base' ? ` for ${versionLabel(showAs)}` : '');
 
-  async function changeImage() {
-    try {
-      const rel = await App.PickCardImage(project.id);
-      if (rel) card.image = rel;
-    } catch (e) { notify(errText(e), 'error'); }
-  }
+  const meta = $derived(project.meta?.cards?.[card.id]);
 
   async function changeBackImage() {
     try {
@@ -85,6 +83,8 @@
   const withArt = $derived(versionsWithArt(card));
   const previewImage = $derived(showBack && card.backImage ? card.backImage : shownImage(card, showAs));
 
+  const moving = $derived(!(showBack && card.backImage) && !!shownAnimation(card, showAs)); // an animation can't be rotated
+
   let looks = $state(noLooks());
   $effect(() => { loadLooks().then((l) => (looks = l)); });
   const shaders = $derived(looks.shaders);
@@ -104,7 +104,7 @@
     try {
       const got = (await App.RedownloadCardImages(project.id, [card.id]))[card.id];
       if (got) {
-        card.image = got.image; // new files: the game sees them once the set is saved
+        setArt(card, '', { image: got.image }); // new files: the game sees them once the set is saved
         if (got.backImage) card.backImage = got.backImage;
         notify('Downloaded the card image again — Save to use it in the game.');
       }
@@ -124,10 +124,11 @@
       <img src={projectFile(project.id, previewImage, imgBust)} alt="" />
     {:else if card.image}
       <!-- The shown version as the game draws it: its picture with its shader, in its border. -->
-      <BorderPreview border={previewBorder} rim={gameRim} {shaders} art={projectFile(project.id, previewImage, imgBust)} width={240} facts={versionFacts(showAs)}
+      <BorderPreview border={previewBorder} rim={gameRim} {shaders} art={projectFile(project.id, previewImage, imgBust)}
+        anim={projectFile(project.id, shownAnimation(card, showAs))} width={240} facts={versionFacts(showAs)}
         picture={pictureShader(liveShader, card, project.id, imgBust)} />
     {:else}
-      <button class="noimg" onclick={changeImage}>No image — choose one…</button>
+      <button class="noimg" onclick={() => cardArt?.choose('')}>No art — choose some…</button>
     {/if}
     {#if card.backImage}
       <button class="flip small" onclick={() => (showBack = !showBack)} title="Show the other side">
@@ -145,7 +146,9 @@
       {#snippet label()}Image{/snippet}
       {#snippet panel(close)}
         <div class="ddmenu">
-          <button onclick={() => { close(); changeImage(); }}>{card.image ? 'Change image…' : 'Choose image…'}</button>
+          <button onclick={() => { close(); cardArt?.choose(showAs); }} title="A picture, or a GIF, animated WebP or video that plays while the card is near">
+            {(artFor ? hasOwnArt(card, showAs) : card.image) ? 'Change' : 'Add'} art{artFor}…</button>
+          {#if hasOwnArt(card, showAs)}<button onclick={() => { close(); setArt(card, showAs, undefined); }} title="It shows the main art again">Remove art{artFor}</button>{/if}
           <button onclick={() => { close(); changeBackImage(); }} title="The picture on this card's back, instead of the set's card back">
             {card.backImage ? 'Change back picture…' : 'Add a back picture…'}</button>
           {#if card.backImage}<button onclick={() => { close(); removeBackImage(); }} title="Use the set's card back again">Remove back picture</button>{/if}
@@ -158,8 +161,8 @@
     </Dropdown>
     {#if onopen}<button class="small" onclick={onopen} title="Edit this card on a full page: its details, look per version, price and play">⤢ Open editor</button>{/if}
     <span class="grow"></span>
-    <button class="small" disabled={!card.image || rotating} onclick={() => rotate(-1)} title="Rotate the shown picture left">⟲</button>
-    <button class="small" disabled={!card.image || rotating} onclick={() => rotate(1)} title="Rotate the shown picture right">⟳</button>
+    <button class="small" disabled={!card.image || rotating || moving} onclick={() => rotate(-1)} title="Rotate the shown picture left">⟲</button>
+    <button class="small" disabled={!card.image || rotating || moving} onclick={() => rotate(1)} title="Rotate the shown picture right">⟳</button>
   </div>
 
   <div class="head">
@@ -173,6 +176,7 @@
     </div>
   </div>
 
+  <CardArt bind:this={cardArt} {project} {card} {imgBust} {notify} />
   {#if changingId}<ChangeCardId set={project.set} {card} onchange={changeId} oncancel={() => (changingId = false)} />{/if}
 
   <nav class="dtabs" aria-label="Card settings">
@@ -196,12 +200,12 @@
           <tr><td class="muted">Version</td><td>{versionsOn.has(showAs) ? 'On' : 'Off for this card'}</td></tr>
           {#if isFullImage(project.set)}<tr><td class="muted">Border</td><td>{borderName(shownBorder(project.set, card, showAs))}</td></tr>{/if}
           <tr><td class="muted">Shader</td><td>{shaderName(shownShader(project.set, card, showAs))}{#if SOURCE[src]} <span class="muted">({SOURCE[src]})</span>{/if}</td></tr>
-          <tr><td class="muted">Picture</td><td>{versionImage(card, showAs) ? 'Its own' : fallbackImage(card, showAs) ? 'Its non-foil picture' : 'The main picture'}</td></tr>
+          <tr><td class="muted">Art</td><td>{artLabel(card, showAs)}</td></tr>
         </tbody>
       </table>
     {/if}
     <div class="muted small">{hasOwnVersions(card) || card.versionBorders || card.versionShaders ? 'This card has looks of its own.' : 'Follows the set (Set → Card look).'}
-      {versionsOn.size} of 12 versions{withArt.size ? ` · ${withArt.size} with own picture` : ''}.</div>
+      {versionsOn.size} of 12 versions{withArt.size ? ` · ${withArt.size} with own art` : ''}.</div>
     {#if onopen}<button class="primary" onclick={onopen}>⤢ Edit the look in the card editor</button>{/if}
   </section>
   {/if}

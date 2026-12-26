@@ -49,6 +49,7 @@ type App struct {
 	started    chan struct{} // closed when startup has picked the workspace/setup (see WaitReady)
 	startZoom  float64       // WebView zoom this run started with (interface size; 0 = 100 %)
 	task       taskSlot      // the running import or Forge install
+	anim       animJob       // the card animation being made (app_animations.go)
 	syncMu     sync.Mutex    // SyncInstalledSets
 	catalogMu  sync.Mutex    // the shared catalog (app_catalog.go)
 	paintMu    sync.Mutex    // one furniture paint template made at a time (app_furniture.go)
@@ -939,7 +940,7 @@ func (a *App) RedownloadCardImages(id string, cardIDs []string) (map[string]impo
 		return got, err
 	}
 	if len(got) == 0 && len(missing) > 0 {
-		return nil, fmt.Errorf("the source doesn't have this card any more (or it hasn't been saved yet) — use Change image…")
+		return nil, fmt.Errorf("the source doesn't have this card any more (or it hasn't been saved yet) — use Change art…")
 	}
 	return got, nil
 }
@@ -951,13 +952,18 @@ func (a *App) writeIntoProject(id, name string, b []byte) (string, error) {
 	if err != nil {
 		return "", err
 	}
+	return p.WriteFile(freeImageName(p, name), b)
+}
+
+// freeImageName is a path under images/ based on name that no file of the set has yet.
+func freeImageName(p *project.Project, name string) string {
 	base := strings.ReplaceAll(filepath.Base(name), " ", "_")
 	ext := filepath.Ext(base)
 	name = base
 	for n := 2; fsutil.Exists(p.ImagePath("images/" + name)); n++ { // other setups may use the shared file of that name
 		name = fmt.Sprintf("%s-%d%s", strings.TrimSuffix(base, ext), n, ext)
 	}
-	return p.WriteFile("images/"+name, b)
+	return "images/" + name
 }
 
 // SaveProjectImage stores an image made in the studio (data URL, e.g. a straightened photo) in the project; returns its path.

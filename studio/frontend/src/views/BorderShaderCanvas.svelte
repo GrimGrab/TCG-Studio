@@ -5,11 +5,13 @@
   import { onMount } from 'svelte';
   import { App } from '../lib/api';
   import { accFile } from '../lib/urls';
+  import { playAnimation } from '../lib/cardAnimation';
   import { CardShaderView, withCardValues, type CardFacts, type ShaderParam } from '../lib/cardShaderView';
 
-  let { code, params, own, mix = '', mixStrength = 0, art, width, height, tilt, facts, hovering = false, draws = 'seeThrough', mask = '', onproblem }: {
+  let { code, params, own, mix = '', mixStrength = 0, art, anim = '', width, height, tilt, facts, hovering = false, draws = 'seeThrough', mask = '', onproblem }: {
     code: string; params: ShaderParam[]; own?: Record<string, number[]>; mix?: string; mixStrength?: number;
-    art: string; width: number; height: number; tilt: [number, number]; facts: CardFacts; hovering?: boolean;
+    /** anim: the picture's animation (URL), played in place of art. */
+    art: string; anim?: string; width: number; height: number; tilt: [number, number]; facts: CardFacts; hovering?: boolean;
     draws?: string; mask?: string;
     /** Why the shader can't run ('' = it runs). */
     onproblem?: (text: string) => void;
@@ -38,7 +40,12 @@
       .catch((e) => { if (!stale) onproblem?.(String(e)); });
     return () => { stale = true; };
   });
-  $effect(() => { if (view && art) view.setArt(art); });
+  $effect(() => {
+    if (!view || !art) return;
+    const v = view;
+    v.setArt(art);
+    if (anim) return playAnimation(anim, (frame) => v.setArtFrame(frame));
+  });
   $effect(() => { if (view) view.setMask(mask); });
   $effect(() => { if (view) view.draws = draws; });
   $effect(() => { if (view) view.setParams(JSON.parse(JSON.stringify(withCardValues(params, own))), (p) => accFile(p.image)); });

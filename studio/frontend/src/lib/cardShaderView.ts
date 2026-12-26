@@ -182,6 +182,14 @@ export class CardShaderView {
     if (url) this.load(url, this.art, (img) => (this.artSize = [img.naturalWidth, img.naturalHeight]));
   }
 
+  /** The card picture for this moment, of a moving one (after setArt or instead of it). */
+  setArtFrame(frame: HTMLCanvasElement) {
+    const gl = this.gl;
+    gl.bindTexture(gl.TEXTURE_2D, this.art);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, frame);
+    this.artSize = [frame.width, frame.height];
+  }
+
   /** The card's mask picture (cardMask); '' = none: white everywhere. */
   setMask(url: string) {
     if (this.mask) this.gl.deleteTexture(this.mask);

@@ -25,6 +25,7 @@ namespace TCGCustomCards.Patches
             var overlay = Find(__instance);
             if (overlay != null && overlay.gameObject.activeSelf) overlay.gameObject.SetActive(false);
             CardBorderView.BeforeCardSet(__instance);
+            CardAnimationLayer.BeforeCardSet(__instance);
         }
 
         private static void Postfix(CardUI __instance, CardData cardData)
@@ -42,13 +43,16 @@ namespace TCGCustomCards.Patches
                     var art = set.CardImage(pos, cardData.borderType, cardData.isFoil);
                     if (art != null) __instance.m_CenterFrameImage.sprite = art;
                 }
+                CardAnimationLayer.Follow(__instance, __instance.m_CenterFrameImage, set.AnimationPath(pos, cardData.borderType, cardData.isFoil));
                 return;
             }
 
             // MTG table: a transformed double-faced card shows its back face (MtgCardFaces marks that copy).
             // Otherwise the version's own picture (set.json "versionImages"), else the main image.
             var front = set.CardFace(pos, cardData.borderType, cardData.isFoil);
-            var sprite = Runtime.Mtg.MtgCardFaces.IsBack(cardData) && set.HasBackFace(pos) ? set.BackFace(pos) ?? front : front;
+            var back = Runtime.Mtg.MtgCardFaces.IsBack(cardData) && set.HasBackFace(pos) ? set.BackFace(pos) : null;
+            var sprite = back ?? front;
+            string animation = back == null ? set.AnimationPath(pos, cardData.borderType, cardData.isFoil) : null;
             if (sprite == null) return;
             var overlay = Find(__instance) ?? Create(__instance);
             overlay.sprite = sprite;
@@ -56,6 +60,7 @@ namespace TCGCustomCards.Patches
             if (CardBorderView.Apply(__instance, overlay, set, pos, cardData))
             {
                 overlay.gameObject.SetActive(true);
+                CardAnimationLayer.Follow(__instance, overlay, animation);
                 return;
             }
             // Every card is the same shape: the picture fills the card's box. A scan of a real card (MTG 0.716, YGO 0.686,
@@ -68,6 +73,7 @@ namespace TCGCustomCards.Patches
             float inset = fullArt ? 1f : Mathf.Clamp(Plugin.FullImageInset.Value, 0.7f, 1f);
             overlay.rectTransform.localScale = Vector3.one * (FullImageScale * inset);
             overlay.gameObject.SetActive(true);
+            CardAnimationLayer.Follow(__instance, overlay, animation);
         }
 
         /// <summary>Pictures off the card's shape by at most this (relative) are stretched to it; others are cropped to it.</summary>

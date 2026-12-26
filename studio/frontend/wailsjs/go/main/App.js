@@ -26,8 +26,16 @@ export function AccessoryTemplates() {
   return window['go']['main']['App']['AccessoryTemplates']();
 }
 
+export function AddCardAnimationFrame(arg1) {
+  return window['go']['main']['App']['AddCardAnimationFrame'](arg1);
+}
+
 export function AddFromCatalog(arg1, arg2) {
   return window['go']['main']['App']['AddFromCatalog'](arg1, arg2);
+}
+
+export function AddPickedCardImage(arg1, arg2) {
+  return window['go']['main']['App']['AddPickedCardImage'](arg1, arg2);
 }
 
 export function AppVersion() {
@@ -68,6 +76,10 @@ export function BoxLookModel(arg1) {
 
 export function BrowseGameFolder() {
   return window['go']['main']['App']['BrowseGameFolder']();
+}
+
+export function CancelCardAnimation() {
+  return window['go']['main']['App']['CancelCardAnimation']();
 }
 
 export function CancelForgeInstall() {
@@ -196,6 +208,10 @@ export function ExportSetup(arg1) {
 
 export function FetchBackFaces(arg1) {
   return window['go']['main']['App']['FetchBackFaces'](arg1);
+}
+
+export function FinishCardAnimation() {
+  return window['go']['main']['App']['FinishCardAnimation']();
 }
 
 export function ForgeStatus() {
@@ -458,6 +474,10 @@ export function PickBorderImage() {
   return window['go']['main']['App']['PickBorderImage']();
 }
 
+export function PickCardArt() {
+  return window['go']['main']['App']['PickCardArt']();
+}
+
 export function PickCardImage(arg1) {
   return window['go']['main']['App']['PickCardImage'](arg1);
 }
@@ -700,6 +720,10 @@ export function SnapshotPackBase(arg1, arg2, arg3, arg4) {
 
 export function SourceSets(arg1, arg2, arg3) {
   return window['go']['main']['App']['SourceSets'](arg1, arg2, arg3);
+}
+
+export function StartCardAnimation(arg1, arg2, arg3, arg4, arg5, arg6, arg7) {
+  return window['go']['main']['App']['StartCardAnimation'](arg1, arg2, arg3, arg4, arg5, arg6, arg7);
 }
 
 export function StartupUpdate() {

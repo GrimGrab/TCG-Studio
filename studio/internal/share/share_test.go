@@ -14,6 +14,7 @@ import (
 	"tcgstudio/internal/content"
 	"tcgstudio/internal/fsutil"
 	"tcgstudio/internal/origin"
+	"tcgstudio/internal/project"
 	"tcgstudio/internal/setfmt"
 	"tcgstudio/internal/setups"
 	"tcgstudio/internal/workspace"
@@ -53,7 +54,8 @@ func workspaceWith(t *testing.T) (setups.Home, string) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	p.Set.Cards = []setfmt.Card{{ID: "1", Name: "One", Image: "images/1.png"}, {ID: "2", Name: "Two", Image: "images/2.png"}}
+	p.Set.Cards = []setfmt.Card{{ID: "1", Name: "One", Image: "images/1.png"}, {ID: "2", Name: "Two", Image: "images/2.png",
+		Animation: "images/2.tcganim", VersionAnimations: map[string]string{"Gold_foil": "images/2_gold.tcganim", "EX": ""}}}
 	p.Set.Packs = []setfmt.Pack{{ID: "booster", Name: "Booster", PackTexture: "images/pack.png"}}
 	p.Meta.Source = "scryfall"
 	p.Meta.PackArt = map[string]map[string]json.RawMessage{"booster": {"pack": json.RawMessage(`{"pick":"C:\\Users\\Me\\photo.png"}`)}}
@@ -63,6 +65,8 @@ func workspaceWith(t *testing.T) (setups.Home, string) {
 	write(t, p.ImagePath("images/1.png"), "card one")
 	write(t, p.ImagePath("images/2.png"), "card two")
 	write(t, p.ImagePath("images/pack.png"), "pack art")
+	write(t, p.ImagePath("images/2.tcganim"), "moving two")
+	write(t, p.ImagePath("images/2_gold.tcganim"), "moving gold two")
 	in, _ := setups.LoadInfo(a) // installed (Install needs a game folder)
 	in.InstalledSets = []string{"dom"}
 	if err := setups.SaveInfo(a, in); err != nil {
@@ -80,6 +84,19 @@ func workspaceWith(t *testing.T) (setups.Home, string) {
 		t.Fatal(err)
 	}
 	return h, a
+}
+
+// checkAnimations: card two came with both its animations and the version that stays still.
+func checkAnimations(t *testing.T, p *project.Project) {
+	t.Helper()
+	c := p.Set.Cards[1]
+	still, listed := c.VersionAnimations["EX"]
+	if c.Animation == "" || c.VersionAnimations["Gold_foil"] == "" || !listed || still != "" {
+		t.Fatalf("animations of %s: %q %v", p.Set.ID, c.Animation, c.VersionAnimations)
+	}
+	if read(t, p.ImagePath(c.Animation)) != "moving two" || read(t, p.ImagePath(c.VersionAnimations["Gold_foil"])) != "moving gold two" {
+		t.Fatal("animation files did not travel")
+	}
 }
 
 func active(t *testing.T, h setups.Home) string {
@@ -167,6 +184,7 @@ func TestItemsRoundTrip(t *testing.T) {
 	if read(t, p.ImagePath("images/1.png")) != "card one" || read(t, p.ImagePath("images/pack.png")) != "pack art" {
 		t.Fatal("set files not in the shared folder")
 	}
+	checkAnimations(t, p)
 	if p.Meta.Source != "scryfall" || p.Meta.Origin == nil || p.Meta.Origin.Kind != origin.KindShared || p.Meta.Origin.Author != "Bob" {
 		t.Fatalf("set meta: source %q origin %+v", p.Meta.Source, p.Meta.Origin)
 	}
@@ -204,6 +222,7 @@ func TestItemsRoundTrip(t *testing.T) {
 			if err != nil || q.Set.ID != it.ID || q.Meta.Origin != nil || read(t, q.ImagePath("images/2.png")) != "card two" {
 				t.Fatalf("renamed set: %+v %v", q, err)
 			}
+			checkAnimations(t, q)
 		} else {
 			l, _ := ws.Items(a2)
 			if l.Index(it.ID) < 0 || len(l.Meta.Layouts[it.ID]) == 0 || len(l.Lib.Accessories) != 2 {
@@ -376,6 +395,7 @@ func TestSetupRoundTrip(t *testing.T) {
 		if err != nil || read(t, p.ImagePath("images/1.png")) != "card one" {
 			t.Fatalf("installed set %v", err)
 		}
+		checkAnimations(t, p)
 		cfg := read(t, filepath.Join(dir, setups.GameStateDir, setups.CfgFile))
 		if strings.Contains(cfg, `D:\Games`) || !strings.Contains(cfg, "Other = x") {
 			t.Fatalf("cfg %q", cfg)

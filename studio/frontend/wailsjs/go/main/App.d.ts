@@ -36,7 +36,11 @@ export function AccessoryShops():Promise<Record<string, string>>;
 
 export function AccessoryTemplates():Promise<string>;
 
+export function AddCardAnimationFrame(arg1:string):Promise<void>;
+
 export function AddFromCatalog(arg1:string,arg2:Array<string>):Promise<catalog.AddResult>;
+
+export function AddPickedCardImage(arg1:string,arg2:string):Promise<string>;
 
 export function AppVersion():Promise<main.VersionInfo>;
 
@@ -57,6 +61,8 @@ export function BoxFromPack(arg1:string,arg2:string):Promise<main.BoxArt>;
 export function BoxLookModel(arg1:string):Promise<uvmap.Model>;
 
 export function BrowseGameFolder():Promise<game.Status>;
+
+export function CancelCardAnimation():Promise<void>;
 
 export function CancelForgeInstall():Promise<void>;
 
@@ -121,6 +127,8 @@ export function ExportItems(arg1:string,arg2:Array<string>,arg3:string):Promise<
 export function ExportSetup(arg1:string):Promise<string>;
 
 export function FetchBackFaces(arg1:string):Promise<string>;
+
+export function FinishCardAnimation():Promise<string>;
 
 export function ForgeStatus():Promise<forge.Status>;
 
@@ -252,6 +260,8 @@ export function PickAccessoryImage():Promise<string>;
 
 export function PickBorderImage():Promise<string>;
 
+export function PickCardArt():Promise<Array<main.PickedFile>>;
+
 export function PickCardImage(arg1:string):Promise<string>;
 
 export function PickEPLFolder():Promise<string>;
@@ -373,6 +383,8 @@ export function SmartArtSources(arg1:string,arg2:string,arg3:main.SmartChoice):P
 export function SnapshotPackBase(arg1:string,arg2:string,arg3:string,arg4:string):Promise<string>;
 
 export function SourceSets(arg1:string,arg2:string,arg3:boolean):Promise<Array<main.ImportableSet>>;
+
+export function StartCardAnimation(arg1:string,arg2:string,arg3:number,arg4:number,arg5:number,arg6:number,arg7:boolean):Promise<void>;
 
 export function StartupUpdate():Promise<main.StartupResult>;
 

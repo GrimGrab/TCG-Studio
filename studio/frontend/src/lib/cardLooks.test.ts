@@ -14,7 +14,6 @@ describe('card looks', () => {
     expect(borderFor(looks, set, card, '')?.name).toBe('Gold leaf');
     expect(borderFor(looks, set, card, 'Silver')).toBeNull();
     expect(shaderFor(looks, set, card, 'Gold')?.name).toBe('Shine');
-    expect(shaderFor(looks, set, card, 'Gold', 'sh')?.id).toBe('sh');
     expect(shownImage(card, '')).toBe('a.png');
     expect(shownImage(card, 'Gold_foil')).toBe('gf.png');
     expect(shownImage(card, 'Silver')).toBe('a.png');

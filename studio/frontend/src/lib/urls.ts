@@ -11,6 +11,9 @@ export function projectFile(projectId: string, rel: string | undefined, bust = 0
   return `/proj/${encodeURIComponent(projectId)}/${path(rel)}${bustQuery(bust)}`;
 }
 
+/** A file the user chose in a dialog (Go picked). */
+export const pickedFile = (id: string): string => `/picked/${encodeURIComponent(id)}`;
+
 /** An accessory, furniture or decoration file ("assets/<hash>.png") from the shared store. */
 export function accFile(rel: string | undefined, bust = 0): string {
   return rel ? `/acc/${path(rel)}${bustQuery(bust)}` : '';
@@ -50,6 +53,6 @@ export function fontFile(f: { source: string; id: string }): string {
   if (f.source === 'game') return templateFile('sign', f.id);
   // The id is the font's full Windows path; the route takes only its file name (app_fonts.go winFontFile).
   if (f.source === 'windows') return `/winfonts/${encodeURIComponent(f.id.split(/[\\/]/).pop() ?? '')}`;
-  if (f.source === 'file') return `/pickedfont/${encodeURIComponent(f.id)}`;
+  if (f.source === 'file') return pickedFile(f.id);
   return '';
 }

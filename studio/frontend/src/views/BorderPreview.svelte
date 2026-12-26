@@ -17,12 +17,13 @@
   import { maximizable } from '../lib/maximize';
   import type { CardFacts, ShaderParam } from '../lib/cardShaderView';
   import BorderShaderCanvas from './BorderShaderCanvas.svelte';
+  import AnimatedPicture from './AnimatedPicture.svelte';
   import EditionLabelOverlay from './EditionLabelOverlay.svelte';
   import type { LabelChoice } from '../lib/editionLabel';
 
   type Shader = { id: string; name: string; code: string; params?: ShaderParam[]; mix?: string; mixStrength?: number };
-  let { border, shaders, art, width = 300, facts = { border: 0, foil: false, rarity: 0, grade: 0 }, rim, picture, label, still = false, onwindow }: {
-    border: Border | null; shaders: Shader[]; art: string; width?: number; facts?: CardFacts; rim?: string; picture?: PictureShader;
+  let { border, shaders, art, anim = '', width = 300, facts = { border: 0, foil: false, rarity: 0, grade: 0 }, rim, picture, label, still = false, onwindow }: {
+    border: Border | null; shaders: Shader[]; art: string; /** The picture's animation (URL), played in its place. */ anim?: string; width?: number; facts?: CardFacts; rim?: string; picture?: PictureShader;
     still?: boolean; onwindow?: (box: Box) => void;
     label?: { text: string; choice: LabelChoice; onmove?: (x: number, y: number) => void };
   } = $props();
@@ -99,8 +100,9 @@
 {#snippet pic()}
   {#if art && picture}
     <BorderShaderCanvas code={picture.code} params={picture.params ?? []} own={picture.own} mix={picture.mix} mixStrength={picture.mixStrength}
-      draws={picture.draws ?? ''} mask={picture.mask ?? ''} {art} width={Math.round(shownWidth * picBox[2])} height={Math.round(height * picBox[3])}
+      draws={picture.draws ?? ''} mask={picture.mask ?? ''} {art} {anim} width={Math.round(shownWidth * picBox[2])} height={Math.round(height * picBox[3])}
       {tilt} {facts} {hovering} onproblem={(t) => report(-1, t)} />
+  {:else if art && anim}<AnimatedPicture still={art} {anim} />
   {:else if art}<img src={art} alt="" onload={measure} />{/if}
 {/snippet}
 
@@ -130,7 +132,7 @@
               style:mask-image={layer.clip && belowUrl ? `url("${belowUrl}")` : 'none'}
               style:-webkit-mask-image={layer.clip && belowUrl ? `url("${belowUrl}")` : 'none'}>
               <BorderShaderCanvas code={s.code} params={s.params ?? []} own={layer.params} mix={s.mix} mixStrength={s.mixStrength}
-                art={belowUrl || art} width={shownWidth} {height} {tilt} {facts} {hovering} onproblem={(t) => report(i, t)} />
+                art={belowUrl || art} anim={belowUrl ? '' : anim} width={shownWidth} {height} {tilt} {facts} {hovering} onproblem={(t) => report(i, t)} />
             </div>
           {/if}
         {/each}

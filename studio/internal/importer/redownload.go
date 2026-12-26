@@ -58,7 +58,7 @@ type CardImages struct {
 // set is saved — and returned per card id. Cards the source doesn't have any more are listed in missing.
 func (r *Registry) RedownloadImages(ctx context.Context, p *project.Project, ids []string, name func(string) string) (map[string]CardImages, []string, error) {
 	if p.Meta == nil {
-		return nil, nil, fmt.Errorf("%s was not imported, so there is nothing to download again — use Change image…", p.ID)
+		return nil, nil, fmt.Errorf("%s was not imported, so there is nothing to download again — use Change art…", p.ID)
 	}
 	var as artSource
 	if s, err := r.Get(p.Meta.Source); err == nil {
@@ -69,7 +69,7 @@ func (r *Registry) RedownloadImages(ctx context.Context, p *project.Project, ids
 		if p.Meta.Source == "epl" {
 			what = "a mod"
 		}
-		return nil, nil, fmt.Errorf("%s came from %s, so its art can't be downloaded again — use Change image…", p.Set.Name, what)
+		return nil, nil, fmt.Errorf("%s came from %s, so its art can't be downloaded again — use Change art…", p.Set.Name, what)
 	}
 	src, err := as.cardArt(ctx, p, ids)
 	if err != nil {
@@ -270,7 +270,7 @@ func (folderSource) cardArt(_ context.Context, p *project.Project, _ []string) (
 		return nil, fmt.Errorf("%s was not imported from an image folder", p.ID)
 	}
 	if _, err := os.Stat(dir); err != nil {
-		return nil, fmt.Errorf("the image folder %s is gone — use Change image…", dir)
+		return nil, fmt.Errorf("the image folder %s is gone — use Change art…", dir)
 	}
 	sc, err := scanFolder(dir, Options{})
 	if err != nil {

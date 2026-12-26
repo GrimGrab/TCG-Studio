@@ -5,7 +5,6 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
-	"strconv"
 	"testing"
 	"time"
 )
@@ -17,13 +16,13 @@ func TestFileHandlerNeverAnswers304(t *testing.T) {
 	if err := os.WriteFile(f, []byte("\x00\x01\x00\x00 font bytes"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	pickedFonts.mu.Lock()
-	pickedFonts.paths = append(pickedFonts.paths, f)
-	id := len(pickedFonts.paths) - 1
-	pickedFonts.mu.Unlock()
+	id := picked.add(f)
+	if picked.add(f) != id || picked.path(id) != f || picked.path("99") != "" || picked.path("-1") != "" {
+		t.Fatal("picked files are mixed up")
+	}
 
 	h := (&App{}).fileHandler()
-	req := httptest.NewRequest("GET", "/pickedfont/"+strconv.Itoa(id), nil)
+	req := httptest.NewRequest("GET", "/picked/"+id, nil)
 	req.Header.Set("If-Modified-Since", time.Now().Add(time.Hour).UTC().Format(http.TimeFormat))
 	rec := httptest.NewRecorder()
 	h.ServeHTTP(rec, req)

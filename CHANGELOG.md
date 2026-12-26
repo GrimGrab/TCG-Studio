@@ -3,6 +3,19 @@
 What changed in each TCG Studio release (the mod and TCG Studio share one version). Downloads, licenses and checksums are on the
 [releases page](https://github.com/GrimGrab/TCG-Studio/releases).
 
+## v2.9.0 - 2026-12-26
+
+Animated cards: give any card a GIF, a video or a series of pictures as its art.
+
+- New: Animated cards. In TCG Studio, open a card and choose Image → Change art…, then pick a GIF, animated WebP, PNG or AVIF, a video (MP4 H.264 or WebM), or several numbered pictures. Cut it, set the speed and frame rate, choose how it fits the card, and watch the result before you use it. Up to 150 frames, which is 10 seconds at 15 frames per second.
+- New: Animations play in the game while the card is near, with your borders and shaders on top. From far away the card shows the animation's first frame. Turn them off in the F1 menu under Visuals → CardAnimations.
+- New: Each card version can have its own animation or picture (open the card's editor → Look → Art). Versions without their own show the main art.
+- New: Exported sets and setups include their animations. The person importing them needs this version or newer.
+- Changed: Pictures and animations are chosen with one Art button. Change art… in the Image menu now changes the version you are previewing.
+- Changed: The Try shader list in the card editor is gone. Pick from the Shader list to see it straight away; nothing reaches the game until you save.
+
+After updating: open Game & mod and click Install / Repair to update the mod in the game.
+
 ## v2.8.1 - 2026-12-23
 
 Small follow-up to hit moments.

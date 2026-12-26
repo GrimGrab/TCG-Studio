@@ -1,21 +1,22 @@
 <script lang="ts">
   // How a set's cards (no card) or one card look, version by version: one row per border slot, a Non-foil and a Foil cell
-  // with whether that version exists, its border and the shader of its picture (and, for a card, its own picture). Beside
+  // with whether that version exists, its border and the shader of its picture (and, for a card, its own art). Beside
   // it the clicked version as the game draws it (for a card: every version its own live sample in its cell): the version's picture with its shader, in its border, the border's own
   // shaders on top (BorderPreview). Reads and writes only through lib/cardVersions.
   // Set: set.json "variants", "borders" (slot names + looks), "versionShaders". Card: its "variants", "versionBorders",
-  // "versionShaders", "versionImages"; every choice can follow the set.
+  // "versionShaders", "versionImages", "versionAnimations"; every choice can follow the set.
   import { onMount } from 'svelte';
-  import { App, errText, BORDERS, BORDER_LABELS, projectFile } from '../../lib/api';
+  import { BORDERS, BORDER_LABELS, projectFile } from '../../lib/api';
   import { FOLLOW } from './ShaderGrid.svelte';
   import BorderPreview from '../BorderPreview.svelte';
+  import CardArt from './CardArt.svelte';
   import EditionLabelEditor from './EditionLabelEditor.svelte';
   import { labelOn } from '../../lib/editionLabel';
   import { loadLooks, noLooks, nameOf, versionFacts, shownImage, borderFor, shaderFor, rimFor, pictureShader as pictureOf } from '../../lib/cardLooks';
   import { ALL_VERSIONS, MAIN_VERSION, versionKey, versionLabel, isFullImage, setVersions, cardVersions, hasOwnVersions, followSet,
     writeSetVersions, writeCardVersions, totalVersions, slotOf, writeSlot, setBorder, cardBorder, writeCardBorder,
     setShader, cardShader, writeSetShader, writeCardShader, inheritLabel, cardsWithOwnShaders, cardsWithOwnBorders,
-    versionImage, setVersionImage, versionsWithArt } from '../../lib/cardVersions';
+    versionsWithArt, shownAnimation, setArt, hasOwnArt, artLabel } from '../../lib/cardVersions';
 
   let { project, imgBust = 0, card, notify }: {
     project: any; imgBust?: number;
@@ -81,23 +82,14 @@
   const previewBorder = $derived(card ? null : borderFor(looks, set, chooser, shown));
   const pictureShader = $derived(card ? undefined : shaderFor(looks, set, chooser, shown));
   const picture = $derived(card ? undefined : pictureOf(pictureShader, card, project.id, imgBust));
-  // Card: every version has its own live sample in its cell (no side preview); a shader can be tried per version.
-  let tryingAt = $state<Record<string, string>>({});
-  $effect(() => { void card?.id; tryingAt = {}; });
-  function useTriedAt(k: string, forSet: boolean) {
-    const id = tryingAt[k];
-    if (forSet) { writeSetShader(set, k, id); writeCardShader(card, k, undefined); }
-    else writeCardShader(card, k, id);
-    notify?.(`${shaderName(id)} is now ${forSet ? "the set's" : "this card's"} ${versionLabel(k)} shader. Save to use it in the game.`, 'ok');
-    tryingAt[k] = '';
-  }
   // A version's sample as the game draws it, on the card edited (or the set's example card), with its edition label.
   // Switched-off versions skip the picture's shader (each live shader is a WebGL canvas, and the browser only keeps so many).
   function sampleOf(k: string) {
     const b = borderFor(looks, set, chooser, k);
-    const sh = on.has(k) ? shaderFor(looks, set, chooser, k, tryingAt[k] ?? '') : undefined;
+    const sh = on.has(k) ? shaderFor(looks, set, chooser, k) : undefined;
     return { art: example?.image ? projectFile(project.id, shownImage(example, k), imgBust) : '', border: b,
-      rim: b ? undefined : rimFor(looks, set, k), picture: pictureOf(sh, card, project.id, imgBust, !tryingAt[k]), facts: versionFacts(k),
+      anim: card && on.has(k) ? projectFile(project.id, shownAnimation(card, k)) : '',
+      rim: b ? undefined : rimFor(looks, set, k), picture: pictureOf(sh, card, project.id, imgBust), facts: versionFacts(k),
       label: labelOn(set, card, k) };
   }
   // The version the edition label block shows: the first switched-on one that has a label.
@@ -122,18 +114,7 @@
     card.versionShaders = undefined;
   }
 
-  async function pickVersionImage(k: string) {
-    try {
-      const rel = await App.PickCardImage(project.id);
-      if (rel) { setVersionImage(card, k, rel); sel = k; }
-    } catch (e) { notify?.(errText(e), 'error'); }
-  }
-  async function changeImage() {
-    try {
-      const rel = await App.PickCardImage(project.id);
-      if (rel) card.image = rel;
-    } catch (e) { notify?.(errText(e), 'error'); }
-  }
+  let cardArt = $state<CardArt>();
 </script>
 
 <!-- noNone: the "nothing" choice is already the first option (following a set that has nothing), so it isn't listed twice. -->
@@ -165,7 +146,7 @@
       {#if card}
         {@const s = sampleOf(k)}
         <div class="sample" title={on.has(k) ? `${versionLabel(k)} as the game draws it` : `${versionLabel(k)} is off`}>
-          {#if s.art}<BorderPreview border={s.border} rim={s.rim} {shaders} art={s.art} picture={s.picture} width={96} facts={s.facts} label={s.label} still={!on.has(k)} />
+          {#if s.art}<BorderPreview border={s.border} rim={s.rim} {shaders} art={s.art} anim={s.anim} picture={s.picture} width={96} facts={s.facts} label={s.label} still={!on.has(k)} />
           {:else}<div class="nosample muted small">No picture</div>{/if}
         </div>
       {/if}
@@ -190,38 +171,22 @@
         </select>
       </label>
       {#if card}
-        {@const own = versionImage(card, k)}
-        {#if on.has(k)}
-          <label class="field">Try
-            <select value={tryingAt[k] ?? ''} onchange={(e) => (tryingAt[k] = e.currentTarget.value)} title="Preview another shader on this version; nothing changes until you use it">
-              <option value="">— its own —</option>
-              {@render shaderOptions('', true)}
-            </select>
-          </label>
-          {#if tryingAt[k]}
-            <div class="row tryrow">
-              <button class="small primary" onclick={() => useTriedAt(k, false)} title="Use it for this card's {versionLabel(k)}">Use</button>
-              <button class="small" onclick={() => useTriedAt(k, true)} title="Use it for {versionLabel(k)} on every card of the set that follows it">For set</button>
-              <button class="small" onclick={() => (tryingAt[k] = '')}>Stop</button>
-            </div>
-          {/if}
-        {/if}
-        <div class="pic">
-          <span class="muted small grow" title={k === MAIN_VERSION ? 'The main image: every version without its own picture shows it' : own ? `Own picture: ${own}` : 'No own picture: uses the main image (a foil first uses its non-foil picture)'}>
-            {k === MAIN_VERSION ? 'Main picture' : own ? 'Own picture' : 'Main picture'}</span>
-          {#if k === MAIN_VERSION}
-            <button class="small" onclick={changeImage}>{card.image ? 'Change' : '+ art'}</button>
-          {:else if own}
-            <button class="small" onclick={() => setVersionImage(card, k, undefined)} title="Remove this version's own picture">✕</button>
-          {:else}
-            <button class="small" onclick={() => pickVersionImage(k)} title="Give the {versionLabel(k)} version its own picture">+ art</button>
-          {/if}
+        {@const main = k === MAIN_VERSION}
+        <div class="artfield">Art
+          <div class="pic">
+            <span class="grow" title={main ? 'The main art: every version without its own shows it' : hasOwnArt(card, k) ? 'Art of its own' : 'No art of its own: shows the main art (a foil first shows its non-foil art)'}>{artLabel(card, k)}</span>
+            <button class="small" onclick={() => cardArt?.choose(k)}
+              title="A picture, or a GIF, animated WebP or video that plays while the card is near">{(main ? card.image : hasOwnArt(card, k)) ? 'Change' : '+ art'}</button>
+            {#if hasOwnArt(card, k)}<button class="small" onclick={() => setArt(card, k, undefined)} title="Remove this version's own art">✕</button>{/if}
+          </div>
         </div>
       {/if}
       </div>
     </div>
   </td>
 {/snippet}
+
+{#if card}<CardArt bind:this={cardArt} {project} {card} {imgBust} {notify} />{/if}
 
 <!-- A card: the table takes the whole width (each version has its own sample), the notes go under it. -->
 <div class={card ? 'cardlook' : 'page-cols'}>
@@ -315,7 +280,8 @@
           <li><b>Shader</b>: the effect on the artwork inside the game's frame. Foils without a choice keep the game's own foil.</li>
         {/if}
         {#if card}
-          <li>Each choice can follow the set (Set → Card look). A foil without its own picture shows its border's non-foil one, then the main image.</li>
+          <li><b>Art</b>: a picture, or an animation that plays while the card is near; from afar its first frame shows.</li>
+          <li>Each choice can follow the set (Set → Card look). A foil without its own art shows its border's non-foil art, then the main art.</li>
         {:else}
           <li>Every card follows these choices unless it has its own (open a card's editor → Look).</li>
           <li>Odds per version are set per pack (Packs → Foil &amp; borders), prices on Prices.</li>
@@ -331,13 +297,13 @@
   .cell { gap: 6px; }
   .cell select { width: 100%; min-width: 0; font-size: 13px; }
   .cell.sel { outline: 2px solid var(--accent); outline-offset: 1px; }
-  .cell.off .field, .cell.off .pic { opacity: 0.45; }
+  .cell.off .field, .cell.off .artfield { opacity: 0.45; }
   /* The version toggle: the look of VersionGrid's buttons. */
   .v { padding: 4px 0; font-size: 12px; color: var(--muted); background: var(--bg); }
   .v.on { color: var(--text); background: #1c2740; border-color: var(--accent-2); }
   .v.on.foil { background: linear-gradient(120deg, #1c2740, #2e2148 55%, #1d3a3a); }
-  .tryrow { flex-wrap: wrap; }
-  .pic { display: flex; align-items: center; gap: 6px; }
+  .artfield { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); } /* as label.field */
+  .pic { display: flex; align-items: center; gap: 6px; color: var(--text); }
   /* A card's cell: its live sample beside the choices. */
   .cardlook, .maincol { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
   .cell.withsample { flex-direction: row; align-items: flex-start; min-width: 250px; }

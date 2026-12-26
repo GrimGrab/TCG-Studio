@@ -6,6 +6,7 @@ import (
 	"encoding/csv"
 	"fmt"
 	"image"
+	_ "image/gif"
 	"image/png"
 	"io/fs"
 	"math"

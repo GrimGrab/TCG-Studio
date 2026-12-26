@@ -200,6 +200,14 @@ namespace TCGCustomCards.Patches
             }
         }
 
+        /// <summary>The card's picture was swapped (still or moving): the border's shaders that draw the picture show the new one.</summary>
+        public static void PictureChanged(CardUI ui, Sprite picture)
+        {
+            if (ui == null || !ui.TryGetComponent<CardBorderView>(out var v) || v._def == null) return;
+            for (int i = 0; i < v._shaders.Count; i++)
+                if (v._onCard[i] && v._shaders[i] != null) v._shaders[i].sprite = picture;
+        }
+
         private void OnEnable() => _shownKey = null;
 
         private void LateUpdate()

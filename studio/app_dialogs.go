@@ -3,12 +3,47 @@ package main
 import (
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
+	"sync"
 
 	"github.com/wailsapp/wails/v2/pkg/runtime"
 )
 
 // Native dialogs and Explorer. Bound methods call these rather than the Wails runtime directly.
+
+// picked are the files chosen in a dialog this run that the page itself reads (font previews, animation sources), at
+// /picked/<id>. Only files the user chose are ever in it.
+var picked pickedFiles
+
+type pickedFiles struct {
+	mu    sync.Mutex
+	paths []string
+}
+
+// add returns the id of a chosen file (the same file keeps its id).
+func (p *pickedFiles) add(file string) string {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	for i, f := range p.paths {
+		if strings.EqualFold(f, file) {
+			return strconv.Itoa(i)
+		}
+	}
+	p.paths = append(p.paths, file)
+	return strconv.Itoa(len(p.paths) - 1)
+}
+
+// path is the file with an id ("" = none).
+func (p *pickedFiles) path(id string) string {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	i, err := strconv.Atoi(id)
+	if err != nil || i < 0 || i >= len(p.paths) {
+		return ""
+	}
+	return p.paths[i]
+}
 
 var imageFilters = []runtime.FileFilter{{DisplayName: "Images (*.png;*.jpg;*.jpeg)", Pattern: "*.png;*.jpg;*.jpeg"}}
 

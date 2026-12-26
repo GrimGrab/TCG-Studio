@@ -9,6 +9,8 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+
+	"tcgstudio/internal/cardanim"
 )
 
 const CurrentSchemaVersion = 1
@@ -67,6 +69,12 @@ type Card struct {
 	Variants []string `json:"variants,omitempty"`
 	// VersionImages: a picture per version ("Gold_foil" → relative path); a version without one shows Image.
 	VersionImages map[string]string `json:"versionImages,omitempty"`
+	// Animation: a moving picture (.tcganim, internal/cardanim) shown in place of Image while the card is near; the still
+	// picture shows from afar. Every version that shows Image plays it. Mirrors the mod's CardDef.Animation.
+	Animation string `json:"animation,omitempty"`
+	// VersionAnimations: a version's own animation ("Gold_foil" → relative path); "" = that version stays still. A version
+	// without an entry: none when it has its own picture, a foil then follows its non-foil version, then Animation.
+	VersionAnimations map[string]string `json:"versionAnimations,omitempty"`
 	// VersionShaders: the card's own shader per version; "" = none for that version even when the set has a default.
 	VersionShaders map[string]string `json:"versionShaders,omitempty"`
 	// VersionBorders: the card's own border per version (library border id); "" = none for that version even when the
@@ -325,21 +333,40 @@ func (s *Set) Validate(folders ...string) []Issue {
 	if msg := s.EditionLabel.problem(); msg != "" {
 		add("error", "set", "editionLabel: %s", msg)
 	}
-	fileMissing := func(rel string) bool {
-		if rel == "" {
-			return false
-		}
-		checked := false
+	// find is the file in the first folder that has it; checked = there was a folder to look in.
+	find := func(rel string) (file string, checked bool) {
 		for _, folder := range folders {
 			if folder == "" {
 				continue
 			}
 			checked = true
-			if _, err := os.Stat(filepath.Join(folder, rel)); err == nil {
-				return false
+			file = filepath.Join(folder, rel)
+			if _, err := os.Stat(file); err == nil {
+				return file, true
 			}
 		}
-		return checked
+		return "", checked
+	}
+	fileMissing := func(rel string) bool {
+		file, checked := find(rel)
+		return rel != "" && checked && file == ""
+	}
+	// animationProblem says why an animation won't play ("" = it does, or there is none).
+	animationProblem := func(rel string) string {
+		if rel == "" {
+			return ""
+		}
+		file, checked := find(rel)
+		if !checked {
+			return ""
+		}
+		if file == "" {
+			return fmt.Sprintf("not found %q", rel)
+		}
+		if err := cardanim.Check(file); err != nil {
+			return fmt.Sprintf("%q can't be played, %v", rel, err)
+		}
+		return ""
 	}
 
 	if s.SchemaVersion > CurrentSchemaVersion {
@@ -429,6 +456,16 @@ func (s *Set) Validate(folders ...string) []Issue {
 				add("error", w, "versionImages: unknown version %q (Base, FirstEdition, Silver, Gold, EX, FullArt, each optionally + _foil)", k)
 			} else if rel := c.VersionImages[k]; rel != "" && fileMissing(rel) {
 				add("warning", w, "%s image not found %q (main image shown)", k, rel)
+			}
+		}
+		if msg := animationProblem(c.Animation); msg != "" {
+			add("warning", w, "animation %s: choose it again (the still picture is shown)", msg)
+		}
+		for _, k := range sortedKeys(c.VersionAnimations) {
+			if !IsVariant(k) {
+				add("error", w, "versionAnimations: unknown version %q (Base, FirstEdition, Silver, Gold, EX, FullArt, each optionally + _foil)", k)
+			} else if msg := animationProblem(c.VersionAnimations[k]); msg != "" {
+				add("warning", w, "%s animation %s: choose it again (the still picture is shown)", k, msg)
 			}
 		}
 		for _, k := range sortedKeys(c.VersionShaders) {
@@ -522,7 +559,7 @@ func IsVariant(v string) bool {
 	return false
 }
 
-// pictures is the one place a card's picture fields are named: main, back, one per version (in key order), mask. Images and
+// pictures is the one place a card's picture fields are named: main, back, one per version (in key order), mask, animations. Images and
 // RepointImages both walk it, so a new picture field added here is listed, shared, moved and converted everywhere at once.
 func (c *Card) pictures(visit func(rel *string)) {
 	visit(&c.Image)
@@ -533,6 +570,12 @@ func (c *Card) pictures(visit func(rel *string)) {
 		c.VersionImages[k] = v
 	}
 	visit(&c.ShaderMask)
+	visit(&c.Animation)
+	for _, k := range sortedKeys(c.VersionAnimations) {
+		v := c.VersionAnimations[k]
+		visit(&v)
+		c.VersionAnimations[k] = v
+	}
 }
 
 // Images lists every picture the card uses (each once, empty ones left out). The one list Storage, sharing and file moves

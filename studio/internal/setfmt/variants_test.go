@@ -44,9 +44,10 @@ func TestCardVersions(t *testing.T) {
 	}
 
 	c := Card{ID: "a", Image: "images/a.png", BackImage: "images/a_back.png",
-		VersionImages: map[string]string{"Gold_foil": "images/a_gf.png", "Base": "images/a.png", "EX": ""}}
+		VersionImages: map[string]string{"Gold_foil": "images/a_gf.png", "Base": "images/a.png", "EX": ""},
+		Animation: "images/a.tcganim", VersionAnimations: map[string]string{"Gold": "images/a_g.tcganim", "EX": ""}}
 	got := c.Images()
-	want := []string{"images/a.png", "images/a_back.png", "images/a_gf.png"}
+	want := []string{"images/a.png", "images/a_back.png", "images/a_gf.png", "images/a.tcganim", "images/a_g.tcganim"}
 	if len(got) != len(want) {
 		t.Fatalf("Images() = %v, want %v", got, want)
 	}
@@ -60,7 +61,8 @@ func TestCardVersions(t *testing.T) {
 			*s = "new/" + *s
 		}
 	})
-	if c.VersionImages["Gold_foil"] != "new/images/a_gf.png" || c.Image != "new/images/a.png" {
+	if c.VersionImages["Gold_foil"] != "new/images/a_gf.png" || c.Image != "new/images/a.png" ||
+		c.Animation != "new/images/a.tcganim" || c.VersionAnimations["Gold"] != "new/images/a_g.tcganim" || c.VersionAnimations["EX"] != "" {
 		t.Errorf("RepointImages missed a path: %+v", c)
 	}
 

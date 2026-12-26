@@ -6,7 +6,6 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
-	"strconv"
 	"strings"
 	"sync"
 
@@ -26,12 +25,6 @@ import (
 type FontRef struct {
 	Source string `json:"source"`
 	ID     string `json:"id"`
-}
-
-// pickedFonts are the font files chosen with PickFontFile this run; FontRef "file" ids index it.
-var pickedFonts struct {
-	mu    sync.Mutex
-	paths []string
 }
 
 // chooseFontFile asks for a .ttf/.otf ("" when cancelled): the one font file dialog (shop sign fonts, PickFontFile).
@@ -57,15 +50,7 @@ func (a *App) PickFontFile() (ShopSignFont, error) {
 	if name == "" {
 		name = strings.TrimSuffix(filepath.Base(from), filepath.Ext(from))
 	}
-	pickedFonts.mu.Lock()
-	defer pickedFonts.mu.Unlock()
-	for i, p := range pickedFonts.paths {
-		if strings.EqualFold(p, from) {
-			return ShopSignFont{Source: "file", ID: strconv.Itoa(i), Name: name}, nil
-		}
-	}
-	pickedFonts.paths = append(pickedFonts.paths, from)
-	return ShopSignFont{Source: "file", ID: strconv.Itoa(len(pickedFonts.paths) - 1), Name: name}, nil
+	return ShopSignFont{Source: "file", ID: picked.add(from), Name: name}, nil
 }
 
 // fontPath is the file of a listed or picked font.
@@ -82,7 +67,7 @@ func (a *App) fontPath(f FontRef) (string, error) {
 			}
 		}
 	case "file":
-		if p := pickedFont(f.ID); p != "" {
+		if p := picked.path(f.ID); p != "" {
 			return p, nil
 		}
 	}
@@ -120,16 +105,6 @@ func (a *App) ImportSetFont(id, source, fontID string) (string, error) {
 	return p.WriteFile(rel, b)
 }
 
-func pickedFont(id string) string {
-	i, err := strconv.Atoi(id)
-	pickedFonts.mu.Lock()
-	defer pickedFonts.mu.Unlock()
-	if err != nil || i < 0 || i >= len(pickedFonts.paths) {
-		return ""
-	}
-	return pickedFonts.paths[i]
-}
-
 // winFontsByName maps an installed font's file name to its path, for the font list's previews (/winfonts/<file name>).
 var winFontsByName struct {
 	sync.Mutex
@@ -150,8 +125,7 @@ func winFontFile(name string) string {
 
 func init() {
 	fileRoutes = append(fileRoutes,
-		// previews in the font list: only fonts Windows lists or the user picked
+		// previews in the font list: only fonts Windows lists (picked ones: "picked/")
 		fileRoute{"winfonts/", 1, func(a *App, rel string) string { return winFontFile(rel) }},
-		fileRoute{"pickedfont/", 1, func(a *App, rel string) string { return pickedFont(rel) }},
 	)
 }

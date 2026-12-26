@@ -18,6 +18,7 @@ namespace TCGCustomCards
 
         internal static ManualLogSource Log;
         internal static ConfigEntry<bool> DumpDiagnostics, CustomerDebug, PreviewHitMoment;
+        internal static ConfigEntry<bool> CardAnimations;
         internal static ConfigEntry<bool> HitMoments, ReduceFlashing;
         internal static ConfigEntry<float> HitPriceGood, HitPriceBig, HitPriceJackpot, HitVolume, HitStrength, HitSpeed;
         internal static ConfigEntry<Runtime.HitMoments.MomentKind> HitEffectsGood, HitEffectsBig, HitEffectsJackpot;
@@ -296,6 +297,8 @@ namespace TCGCustomCards
             CardShaders = Config.Bind("Visuals", "CardShaders", true,
                 "Draw card versions with the shaders given to them in TCG Studio (Shaders page; a set's Set tab and a card's Shader " +
                 "tab), and foil cards with the stock holo (Foil). Off = every card is drawn normally. Applies live.");
+            CardAnimations = Config.Bind("Visuals", "CardAnimations", true,
+                "Play the animations given to cards in TCG Studio (a card's Image menu, or its editor's Look tab per version). Cards far away always show their still picture. Off = still pictures everywhere. Applies live.");
             CustomBorders = Config.Bind("Visuals", "CustomBorders", true,
                 "Full-image cards: draw the borders given to a set's border slots in TCG Studio (Borders page; a set's Borders & " +
                 "versions page) instead of the game's border rim. Off = the game's rim everywhere. Applies to newly shown cards.");
